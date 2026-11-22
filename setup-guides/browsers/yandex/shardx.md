@@ -1,11 +1,11 @@
 ---
-description: "Install ShardExtension in Yandex Browser, add a ShardX proxy, switch profiles, and verify the IP."
+description: "Install ShardExtension: Proxy Manager in Yandex Browser, add a ShardX proxy, switch profiles, and verify the IP."
 icon: puzzle-piece
 ---
 
-# ShardExtension for Yandex Browser
+# ShardExtension: Proxy Manager for Yandex Browser
 
-Our official browser extension, <mark style="color:purple;">**ShardExtension**</mark>, installs in Yandex Browser directly from the **Chrome Web Store** with no extra steps required.
+Our official browser extension, <mark style="color:purple;">**ShardExtension: Proxy Manager**</mark>, installs in Yandex Browser directly from the **Chrome Web Store** with no extra steps required.
 
 {% embed url="https://chromewebstore.google.com/detail/ohlcikccaeapbfpmejhckfjjddkcflbe" %}
 

@@ -1,11 +1,11 @@
 ---
-description: "Install ShardExtension in Microsoft Edge, add a ShardX proxy, switch profiles, and verify the IP."
+description: "Install ShardExtension: Proxy Manager in Microsoft Edge, add a ShardX proxy, switch profiles, and verify the IP."
 icon: puzzle-piece
 ---
 
-# ShardExtension for Microsoft Edge
+# ShardExtension: Proxy Manager for Microsoft Edge
 
-Our official browser extension, <mark style="color:purple;">**ShardExtension**</mark>, works in Microsoft Edge without restrictions, since Edge is built on the Chromium engine and supports extensions from the **Chrome Web Store**.
+Our official browser extension, <mark style="color:purple;">**ShardExtension: Proxy Manager**</mark>, works in Microsoft Edge without restrictions, since Edge is built on the Chromium engine and supports extensions from the **Chrome Web Store**.
 
 {% hint style="info" %}
 When installing an extension from the Chrome Web Store for the first time, Edge may prompt you to «**Allow extensions from other stores**», please confirm this permission.

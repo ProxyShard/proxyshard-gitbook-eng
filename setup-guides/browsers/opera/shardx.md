@@ -1,11 +1,11 @@
 ---
-description: "Install ShardExtension in Opera, add a ShardX proxy, switch profiles, and verify the external IP."
+description: "Install ShardExtension: Proxy Manager in Opera, add a ShardX proxy, switch profiles, and verify the external IP."
 icon: puzzle-piece
 ---
 
-# ShardExtension for Opera
+# ShardExtension: Proxy Manager for Opera
 
-Our official browser extension, <mark style="color:purple;">**ShardExtension**</mark>, can be installed in Opera directly from the **Chrome Web Store**.
+Our official browser extension, <mark style="color:purple;">**ShardExtension: Proxy Manager**</mark>, can be installed in Opera directly from the **Chrome Web Store**.
 
 ## Installation
 

@@ -29,7 +29,7 @@ In the bottom-left corner, click the <mark style="color:purple;">**Personal**</m
   <figcaption>Workspace menu - “Create a team...”</figcaption>
 </figure>
 
-The <mark style="color:purple;">**Create a team**</mark> window opens. Enter the team name in the <mark style="color:purple;">**Team name**</mark> field. The server reads it only on the first start; you can rename the team later on its page.
+The <mark style="color:purple;">**Create a team**</mark> window opens. Enter the team name in the <mark style="color:purple;">**Team name**</mark> field. The server uses this value only on first startup; you can rename the team later from the team page.
 
 <figure>
   <picture>
@@ -102,7 +102,7 @@ docker compose version
 docker run -d --name shardbrowser-team --restart unless-stopped -p 8787:8787 -v shardbrowser-team:/data -e SHARDBROWSER_TEAM_NAME='ShardX team' -e SHARDBROWSER_TEAM_BIND=0.0.0.0:8787 -e SHARDBROWSER_TEAM_DATA_DIR=/data ghcr.io/proxyshard/shardbrowser-team-server:latest
 ```
 
-Instead of `ShardX team`, the command will contain the name you entered. Docker pulls the `shardbrowser-team-server` image and starts the `shardbrowser-team` container. Thanks to `--restart unless-stopped`, the server comes back up by itself after the VPS reboots.
+The command will contain the team name you entered instead of `ShardX team`. Docker pulls the `shardbrowser-team-server` image and starts the `shardbrowser-team` container. With `--restart unless-stopped`, the server restarts automatically after the VPS reboots.
 
 <figure>
   <picture>
@@ -112,7 +112,7 @@ Instead of `ShardX team`, the command will contain the name you entered. Docker 
   <figcaption>Starting the team server container</figcaption>
 </figure>
 
-On its first start, the server prints the admin token to the log once. View it with:
+On first startup, the server writes the admin token to the log once. View the log with:
 
 ```bash
 docker logs shardbrowser-team
@@ -129,7 +129,7 @@ Copy the <mark style="color:purple;">`admin token`</mark> value. The log also co
 </figure>
 
 {% hint style="danger" %}
-The admin token is shown only on the first start and gives full access to the team. Keep it somewhere safe and never share it. If the token is lost, the `shardbrowser-team-server --print-invite` command prints a new one.
+The admin token is shown only during initial startup and gives full access to the team. Store it securely and never share it. If the token is lost, the `shardbrowser-team-server --print-invite` command prints a new one.
 {% endhint %}
 
 ---
@@ -151,7 +151,7 @@ Click <mark style="color:purple;">**Join as admin**</mark>.
   <figcaption>Enter the server address and admin token</figcaption>
 </figure>
 
-The team page opens. Your team is now selected in the switcher at the bottom left. Profiles created in this mode are stored on the team server. The <mark style="color:purple;">**Getting the team going**</mark> block shows the order of steps: create folders, create profiles, add members and give them rights.
+The team page opens. Your team is now selected in the switcher at the bottom left. Profiles created in this mode are stored on the team server. The <mark style="color:purple;">**Getting the team going**</mark> block shows the order of steps: create folders, create profiles, add members, and grant permissions.
 
 <figure>
   <picture>
@@ -187,7 +187,7 @@ Enter the member's name and click <mark style="color:purple;">**Add member**</ma
 
 An invite for the member appears. Copy it and send it to the member: they will paste it in the <mark style="color:purple;">**Join a team**</mark> window. The invite is shown only once; you can create a new one with <mark style="color:purple;">**New invite...**</mark> in the member's menu.
 
-Until the member has rights, the team is empty for them. Click <mark style="color:purple;">**Set rights...**</mark> to give access right away.
+Until permissions are granted, the member cannot see any team content. Click <mark style="color:purple;">**Set rights...**</mark> to give access right away.
 
 <figure>
   <picture>
@@ -201,7 +201,7 @@ Until the member has rights, the team is empty for them. Click <mark style="colo
 
 ## Member rights
 
-In the <mark style="color:purple;">**Rights**</mark> window, rights are set in a table. Click a cell (or press `Space`) to switch it between not set, allowed (check mark) and refused (cross). When rules overlap, the narrowest one wins.
+In the <mark style="color:purple;">**Rights**</mark> window, permissions are set in a table. Click a cell (or press `Space`) to switch it between not set, allowed (check mark), and denied (cross). When rules overlap, the most specific rule takes precedence.
 
 | Right        | What it allows                       |
 | ------------ | ------------------------------------ |
@@ -211,9 +211,9 @@ In the <mark style="color:purple;">**Rights**</mark> window, rights are set in a
 | **Create**   | Create profiles                      |
 | **Delete**   | Delete profiles                      |
 | **Cookies**  | Work with profile cookies            |
-| **Take out** | Take profiles out of the team        |
+| **Take out** | Move profiles out of the team        |
 
-For quick setup of the <mark style="color:purple;">**Whole team**</mark> row there are presets: <mark style="color:purple;">**None**</mark>, <mark style="color:purple;">**See only**</mark>, <mark style="color:purple;">**Start**</mark>, <mark style="color:purple;">**Edit**</mark> and <mark style="color:purple;">**All but take out**</mark>. Rights can also be set separately for each team folder. Click <mark style="color:purple;">**Save rights**</mark>.
+Use the following presets to configure the <mark style="color:purple;">**Whole team**</mark> row quickly: <mark style="color:purple;">**None**</mark>, <mark style="color:purple;">**See only**</mark>, <mark style="color:purple;">**Start**</mark>, <mark style="color:purple;">**Edit**</mark>, and <mark style="color:purple;">**All but take out**</mark>. You can also set permissions separately for each team folder. Click <mark style="color:purple;">**Save rights**</mark>.
 
 <figure>
   <picture>
@@ -224,10 +224,10 @@ For quick setup of the <mark style="color:purple;">**Whole team**</mark> row the
 </figure>
 
 {% hint style="info" %}
-A right without <mark style="color:purple;">**See**</mark> does nothing: a member can't start or edit a profile they can't see.
+Other permissions have no effect without <mark style="color:purple;">**See**</mark>: a member cannot start or edit a profile they cannot see.
 {% endhint %}
 
-Granted rights are shown in the <mark style="color:purple;">**Access**</mark> column. In the member's menu (<mark style="color:purple;">**⋮**</mark>) you can change rights (<mark style="color:purple;">**Rights...**</mark>), temporarily disable the member (<mark style="color:purple;">**Switch off**</mark>), create a new invite (<mark style="color:purple;">**New invite...**</mark>) or remove the member from the team (<mark style="color:purple;">**Remove...**</mark>).
+Granted permissions are shown in the <mark style="color:purple;">**Access**</mark> column. In the member's menu (<mark style="color:purple;">**⋮**</mark>), you can change permissions (<mark style="color:purple;">**Rights...**</mark>), temporarily disable the member (<mark style="color:purple;">**Switch off**</mark>), create a new invite (<mark style="color:purple;">**New invite...**</mark>), or remove the member from the team (<mark style="color:purple;">**Remove...**</mark>).
 
 <figure>
   <picture>
@@ -277,7 +277,7 @@ In the <mark style="color:purple;">**Join a team**</mark> window, paste the invi
   <figcaption>Paste the invite in the Join a team window</figcaption>
 </figure>
 
-After joining, the member's switcher menu gets a <mark style="color:purple;">**Your access**</mark> item. It shows the rights the admin has given. Only the admin can change them.
+After joining, the <mark style="color:purple;">**Your access**</mark> item appears in the member's workspace menu. It shows the permissions granted by the admin. Only the admin can change them.
 
 <figure>
   <picture>
@@ -287,7 +287,7 @@ After joining, the member's switcher menu gets a <mark style="color:purple;">**Y
   <figcaption>Member rights in Your access</figcaption>
 </figure>
 
-In <mark style="color:purple;">**All profiles**</mark>, the member sees the team's profiles from the folders available to them and works with them within the granted rights. To return to local profiles, select <mark style="color:purple;">**Personal**</mark> in the switcher.
+In <mark style="color:purple;">**All profiles**</mark>, the member sees the team's profiles from the folders available to them and can work with those profiles according to their permissions. To return to local profiles, select <mark style="color:purple;">**Personal**</mark> in the switcher.
 
 <figure>
   <picture>

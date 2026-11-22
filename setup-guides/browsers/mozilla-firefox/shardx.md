@@ -1,11 +1,11 @@
 ---
-description: "Install ShardExtension in Mozilla Firefox, add a ShardX proxy, switch profiles, and verify the IP."
+description: "Install ShardExtension: Proxy Manager in Mozilla Firefox, add a ShardX proxy, switch profiles, and verify the IP."
 icon: puzzle-piece
 ---
 
-# ShardExtension for Mozilla Firefox
+# ShardExtension: Proxy Manager for Mozilla Firefox
 
-Our official browser extension, <mark style="color:purple;">**ShardExtension**</mark>, lets you manage proxies directly in Mozilla Firefox. Install it from **Firefox Add-ons**.
+Our official browser extension, <mark style="color:purple;">**ShardExtension: Proxy Manager**</mark>, lets you manage proxies directly in Mozilla Firefox. Install it from **Firefox Add-ons**.
 
 {% embed url="https://addons.mozilla.org/en-US/firefox/addon/proxyshard-smart-proxy-manager/" %}
 
