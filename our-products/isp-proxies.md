@@ -34,12 +34,16 @@ Current product restrictions are listed on the [Restrictions](restrictions.md) p
 
 | Country |
 | ------- |
-| 🇹🇷 Turkey |
 | 🇺🇸 USA |
-| 🇨🇿 Czechia |
-| 🇺🇦 Ukraine |
-| 🇲🇩 Moldova |
 | 🇦🇹 Austria |
+| 🇩🇪 Germany |
+| 🇪🇸 Spain |
+| 🇱🇻 Latvia |
+| 🇲🇩 Moldova |
+| 🇫🇷 France |
+| 🇨🇿 Czechia |
+| 🇹🇷 Turkey |
+| 🇺🇦 Ukraine |
 
 {% hint style="info" %}
 The list of locations is constantly expanding.

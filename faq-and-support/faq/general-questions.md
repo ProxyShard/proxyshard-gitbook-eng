@@ -233,12 +233,16 @@ ISP proxies are available in the following locations:
 
 | Country |
 | ------- |
-| 🇨🇿 Czech Republic |
-| 🇺🇸 USA (Pennsylvania) |
+| 🇺🇸 USA |
+| 🇦🇹 Austria |
+| 🇩🇪 Germany |
+| 🇪🇸 Spain |
+| 🇱🇻 Latvia |
+| 🇲🇩 Moldova |
+| 🇫🇷 France |
+| 🇨🇿 Czechia |
 | 🇹🇷 Turkey |
 | 🇺🇦 Ukraine |
-| 🇲🇩 Moldova |
-| 🇦🇹 Austria |
 
 ***
 

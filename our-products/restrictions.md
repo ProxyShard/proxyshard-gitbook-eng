@@ -69,7 +69,6 @@ Device fingerprint spoofing (p0f) is unavailable in some countries and operators
 | United Kingdom :flag\_gb: | All operators   |
 | Ireland :flag\_ie:        | Vodafone        |
 | Germany :flag\_de:        | All operators   |
-| Netherlands :flag\_nl:    | Vodafone        |
 | France :flag\_fr:         | All operators   |
 | Italy :flag\_it:          | Vodafone, WIND  |
 | Poland :flag\_pl:         | Orange          |
