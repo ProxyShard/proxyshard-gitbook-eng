@@ -1,5 +1,5 @@
 ---
-description: "Ways to configure ShardX proxies in Microsoft Edge with ShardExtension: Proxy Manager, ZeroOmega, or system proxy settings."
+description: "Ways to configure ShardX proxies in Microsoft Edge with ShardExtension Proxy Manager, ZeroOmega, or system proxy settings."
 icon: edge
 ---
 
@@ -7,5 +7,5 @@ icon: edge
 
 Extensions for the Edge browser
 
-* [🔥 ShardExtension: Proxy Manager](shardx.md)
+* [🔥 ShardExtension Proxy Manager](shardx.md)
 * [ZeroOmega](zeroomega.md)

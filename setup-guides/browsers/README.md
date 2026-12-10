@@ -1,5 +1,5 @@
 ---
-description: "Guides for setting up ShardX proxies and ShardExtension: Proxy Manager in Chrome, Firefox, Edge, Opera, and other browsers."
+description: "Guides for setting up ShardX proxies and ShardExtension Proxy Manager in Chrome, Firefox, Edge, Opera, and other browsers."
 icon: browsers
 ---
 

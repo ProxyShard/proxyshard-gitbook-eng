@@ -1,11 +1,11 @@
 ---
-description: "Install ShardExtension: Proxy Manager in Google Chrome, add a ShardX proxy, switch profiles, and verify the IP."
+description: "Install ShardExtension Proxy Manager in Google Chrome, add a ShardX proxy, switch profiles, and verify the IP."
 icon: puzzle-piece
 ---
 
-# ShardExtension: Proxy Manager for Google Chrome
+# ShardExtension Proxy Manager for Google Chrome
 
-Our official browser extension, <mark style="color:purple;">**ShardExtension: Proxy Manager**</mark>, manages proxies directly in the browser and installs from the **Chrome Web Store**.
+Our official browser extension, <mark style="color:purple;">**ShardExtension Proxy Manager**</mark>, manages proxies directly in the browser and installs from the **Chrome Web Store**.
 
 {% embed url="https://chromewebstore.google.com/detail/ohlcikccaeapbfpmejhckfjjddkcflbe" %}
 

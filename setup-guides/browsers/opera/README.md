@@ -1,5 +1,5 @@
 ---
-description: "Ways to configure ShardX proxies in Opera with ShardExtension: Proxy Manager, ZeroOmega, or system proxy settings."
+description: "Ways to configure ShardX proxies in Opera with ShardExtension Proxy Manager, ZeroOmega, or system proxy settings."
 icon: opera
 ---
 
@@ -7,5 +7,5 @@ icon: opera
 
 Extensions for the Opera browser
 
-* [🔥 ShardExtension: Proxy Manager](shardx.md)
+* [🔥 ShardExtension Proxy Manager](shardx.md)
 * [ZeroOmega](zeroomega.md)
