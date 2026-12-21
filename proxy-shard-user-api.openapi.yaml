@@ -19,7 +19,7 @@
 openapi: 3.0.3
 info:
   title: ShardX User API Billing
-  version: 1.4.3
+  version: 1.4.4
 servers:
   - url: https://user-api.shardx.com
 security:
@@ -2900,6 +2900,7 @@ paths:
       description: |
         The whole list comes in one response: there is no pagination. Paging parameters (`page`, `page_size`, `limit`, `offset`) are accepted for compatibility and ignored.
         Reseller accounts get the device numbers of every entry (`devices`, see `PlaceDevices`) and can filter by them with `min_count` / `max_count`. After the order update, entries can carry more fields, and `type` narrows the list to mobile or residential ISPs.
+        After the order update, the lists leave out places that have no available devices at the moment; resellers can pass `min_count=0` to get every place.
       parameters:
         - in: query
           name: proxy_type
@@ -2910,7 +2911,7 @@ paths:
         - in: query
           name: min_count
           required: false
-          description: Reseller accounts only. Keep entries with at least this many available devices (`devices`), inclusive. Digits only. Other accounts get 403; before the order update, only the `premium` package (400 otherwise).
+          description: Reseller accounts only. Keep entries with at least this many available devices (`devices`), inclusive. Digits only. `0` returns every entry, including places with no available devices. Other accounts get 403; before the order update, only the `premium` package (400 otherwise).
           schema:
             type: integer
             minimum: 0
@@ -2963,6 +2964,7 @@ paths:
       description: |
         The whole list comes in one response: there is no pagination. Paging parameters (`page`, `page_size`, `limit`, `offset`) are accepted for compatibility and ignored.
         Reseller accounts get the device numbers of every entry (`devices`, see `PlaceDevices`) and can filter by them with `min_count` / `max_count`. After the order update, entries can carry more fields, and `type` narrows the list to mobile or residential ISPs.
+        After the order update, the lists leave out places that have no available devices at the moment; resellers can pass `min_count=0` to get every place.
       parameters:
         - in: query
           name: proxy_type
@@ -2979,7 +2981,7 @@ paths:
         - in: query
           name: min_count
           required: false
-          description: Reseller accounts only. Keep entries with at least this many available devices (`devices`), inclusive. Digits only. Other accounts get 403; before the order update, only the `premium` package (400 otherwise).
+          description: Reseller accounts only. Keep entries with at least this many available devices (`devices`), inclusive. Digits only. `0` returns every entry, including places with no available devices. Other accounts get 403; before the order update, only the `premium` package (400 otherwise).
           schema:
             type: integer
             minimum: 0
@@ -3032,6 +3034,7 @@ paths:
       description: |
         The whole list comes in one response: there is no pagination. Paging parameters (`page`, `page_size`, `limit`, `offset`) are accepted for compatibility and ignored.
         Reseller accounts get the device numbers of every entry (`devices`, see `PlaceDevices`) and can filter by them with `min_count` / `max_count`. After the order update, entries can carry more fields, and `type` narrows the list to mobile or residential ISPs.
+        After the order update, the lists leave out places that have no available devices at the moment; resellers can pass `min_count=0` to get every place.
       parameters:
         - in: query
           name: proxy_type
@@ -3054,7 +3057,7 @@ paths:
         - in: query
           name: min_count
           required: false
-          description: Reseller accounts only. Keep entries with at least this many available devices (`devices`), inclusive. Digits only. Other accounts get 403; before the order update, only the `premium` package (400 otherwise).
+          description: Reseller accounts only. Keep entries with at least this many available devices (`devices`), inclusive. Digits only. `0` returns every entry, including places with no available devices. Other accounts get 403; before the order update, only the `premium` package (400 otherwise).
           schema:
             type: integer
             minimum: 0
@@ -3113,6 +3116,7 @@ paths:
         Until the order update, ISPs are served for the `premium` package with `country_code`, `region_code` and `city_code` all given; after it, for every package and at each of the three levels above. A city may have no ISPs listed: an empty `results` with `count: 0` is a normal answer.
         The whole list comes in one response: there is no pagination. Paging parameters (`page`, `page_size`, `limit`, `offset`) are accepted for compatibility and ignored.
         Reseller accounts get the device numbers of every entry (`devices`, see `PlaceDevices`) and can filter by them with `min_count` / `max_count`. After the order update, entries can carry more fields, and `type` narrows the list to mobile or residential ISPs.
+        After the order update, the lists leave out places that have no available devices at the moment; resellers can pass `min_count=0` to get every place.
       parameters:
         - in: query
           name: proxy_type
@@ -3145,7 +3149,7 @@ paths:
         - in: query
           name: min_count
           required: false
-          description: Reseller accounts only. Keep entries with at least this many available devices (`devices`), inclusive. Digits only. Other accounts get 403; before the order update, only the `premium` package (400 otherwise).
+          description: Reseller accounts only. Keep entries with at least this many available devices (`devices`), inclusive. Digits only. `0` returns every entry, including places with no available devices. Other accounts get 403; before the order update, only the `premium` package (400 otherwise).
           schema:
             type: integer
             minimum: 0
