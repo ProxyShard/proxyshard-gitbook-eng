@@ -19,7 +19,7 @@
 openapi: 3.0.3
 info:
   title: ShardX User API Billing
-  version: 1.3.1
+  version: 1.4.3
 servers:
   - url: https://user-api.shardx.com
 security:
@@ -30,7 +30,48 @@ tags:
   - name: Datacenter & ISP Proxies
     description: Operations for datacenter and ISP proxies
   - name: Residential Proxies
-    description: Operations for residential proxies
+    description: |
+      Operations for residential proxies. Every residential endpoint picks your order by `proxy_type`: `standart`, `premium` or `unlimited`; without an active order of that package the answer is a plain-text 400.
+
+      **Order update.** New capabilities (profiles, IP-rotation links, the reseller string format, the extra proxy-string parameters below and the extra fields marked in this reference) become available after the update of your order's package. The update does not break existing integrations: paths, parameters and fields stay the same and keep their meaning; new fields are only added. The order info (`GET /user/api/proxies/profile`) shows whether the order already has the new capabilities: `plan` is present once the order is updated, and `features_new` tells whether profiles and the reseller string format are enabled for it.
+
+      **Order info and profiles.** `GET /user/api/proxies/profile` is the order info of the package: traffic, the proxy password and login, and the package parameters (`features`). Profiles (`/user/api/proxies/profiles`) are saved proxy-string settings of the order, each with a login or IP port of its own.
+
+      **Proxy string (after the update).** Host and ports are those of your order (HTTP `8080`, SOCKS5 `1080`). The password is `proxy_password` of the order info (`GET /user/api/proxies/profile`) or of a sub-user. The username is your login (`proxy_username`, or `username` of a sub-user) optionally followed by `-key-value` pairs, for example `mylogin-country-us-region-texas-city-dallas-sid-ab12cd34-ttl-1800`:
+      * `country` (ISO code or `any`), `region`, `city`, `isp`, `asn`: codes from the location endpoints (`/user/api/proxies/countries`, `regions`, `cities`, `isps`); a hyphen inside a value is not possible;
+      * `sid`: sticky session id `[A-Za-z0-9_]{1,64}` (case-sensitive); without it every connection may get a new IP; `ttl`: how long the sticky IP is kept, in seconds (`ttl-1800`) or as `XhYmZs` (`ttl-30m`);
+      * `premium` only: `session_mode-1` (switch to another IP when the device goes away, the default) or `session_mode-2` (strict: keep the IP), and `os` (`windows`, `macos`, `linux`, `android`, `ios`);
+      * `speed` (`medium`, `high`; sticky only), `speedmode` (`first`, `window`, `all`), `fallback` (`best`);
+      * `type-mobile`: a mobile ISP of the named place (`premium`, a country is required);
+      * `udp`: a flag without a value; a sticky session gets an IP that supports UDP, so TCP and UDP of the session leave through one IP; when no such IP is available, the request is refused with `4004`.
+
+      Which of `speed`/`type`/`os`/`isp` the package serves is in `features` of the order info (`GET /user/api/proxies/profile`); a parameter that is off is ignored. Unknown keys with a value are ignored. A profile's login (`rp_…`) or its IP port replaces the parameters (see the profile endpoints). Resellers can rename keys and separators (`/user/api/proxies/login-format`).
+
+      **Proxy error codes.** When the proxy refuses a connection, an HTTP client gets the status below with an empty body and two headers, `X-Error-Code` (the code) and `X-Error-Message` (its text); `407` also carries `Proxy-Authenticate: Basic realm="proxy"`. A SOCKS5 client gets the reply below (SOCKS5 has no text: use the reply and, when needed, repeat the request over HTTP to read the code). Answers of the target site itself (after `200 Connection Established` or SOCKS5 reply `00`) are passed as they are.
+
+      | Code | HTTP | SOCKS5 | Meaning | What to do |
+      |---|---|---|---|---|
+      | 1001 | 407 | auth status 1 | Invalid username or password | Check the login, the password and the allowed IPs |
+      | 1002 | 407 | no acceptable method (`FF`) | Proxy authorization required | Send the login and password (HTTP Basic / SOCKS5 username-password) |
+      | 1003 | 407 | auth status 1 | Invalid login parameters | Check the parameters of the username: codes, `sid`, `ttl`, their order and separators |
+      | 1004 | 407 | auth status 1 | No traffic left | Add traffic to the order (or the sub-user / profile limit) |
+      | 1005 | 403 | `02` | Plan is not available | Check that the order is active and the package in the username is yours |
+      | 1006 | 403 | `02` | Requested pool is not available | Remove the pool parameter from the username |
+      | 1007 | 403 | `07` | UDP is not allowed for this plan | Use TCP, or a package with UDP |
+      | 2001 | 429 | `02` | Connection limit exceeded | Close unused connections; the limit of the account or sub-user is in the dashboard |
+      | 3001 | 403 | `02` | Target domain is blocked | Do not retry: the domain is not allowed |
+      | 3002 | 403 | `02` | Target IP address is blocked | Do not retry: private or blocked address |
+      | 3003 | 403 | `02` | Target port is blocked | Use another port |
+      | 3004 | 400 | `07` / `08` | Bad request | Fix the request: target address, method, headers, SOCKS5 command or address type |
+      | 4001 | 503 | `01` | No exit node for the requested location | Widen the targeting: a country instead of a city, without ISP/ASN/`type-mobile` |
+      | 4002 | 503 | `01` | Exit node unavailable | Retry; for a sticky session use a new `sid` |
+      | 4003 | 504 | `04` | Exit node timeout | Retry; raise the client timeout |
+      | 4004 | 503 | `01` | Exit node of the session does not support UDP | Use a new `sid` for UDP |
+      | 5001 | 502 | `05` | Target site refused or unreachable | Check the site's address and port; retry later |
+      | 9001 | 503 (`Retry-After: 2`) | `01` | Service busy | Retry in 2 seconds |
+      | 9002 | 503 | `01` | Internal proxy error | Temporary error on our side: retry; if it repeats, contact support with the time of the request |
+
+      SOCKS5 `auth status 1` is one status for 1001, 1003 and 1004: the HTTP port tells them apart. A UDP datagram to a refused target after a successful UDP ASSOCIATE is dropped without an answer.
   - name: Service
     description: Health probes (no authentication)
 components:
@@ -39,6 +80,17 @@ components:
       type: http
       scheme: bearer
   parameters:
+    ProxyType:
+      in: query
+      name: proxy_type
+      required: true
+      description: 'Residential package of your active order: `standart`, `premium` or `unlimited`'
+      schema:
+        type: string
+        enum:
+          - standart
+          - premium
+          - unlimited
     IdempotencyKey:
       in: header
       name: Idempotency-Key
@@ -50,7 +102,7 @@ components:
         Accepted on EVERY mutating endpoint (`POST`/`PUT`/`PATCH`/`DELETE`) of this API: purchase, renewal, bandwidth top-up, add-ons and any endpoint added later; it is listed explicitly on the money-moving ones.
 
         * All endpoints except sub-user operations: the stored response is replayed with the `Idempotency-Replayed: true` header for 7 days. `409`: a request with this key is still running (`idempotency_state: in_progress`) or never completed and its outcome must be verified manually (`idempotency_state: unknown`; it is never re-executed). `422`: the key was already used with a different request. A `429` from the rate limiter does not consume the key, so retry with the same one.
-        * Sub-user endpoints (create, `data/add`, `data/subtract`): the key is forwarded to the proxy provider, and a retry within 24 hours cannot change the quota twice. `409`: the operation is still in progress or the key was used with a different payload.
+        * Sub-user endpoints (create, `data/add`, `data/subtract`): the key is kept with the operation for 24 hours, and a retry within that time cannot change the quota twice. `409`: the operation is still in progress or the key was used with a different payload.
 
         Without the header, requests run as usual, without these guarantees.
       schema:
@@ -60,7 +112,7 @@ components:
   responses:
     BadRequest:
       description: |
-        Invalid request; the reason is in `message`. Most checks answer with JSON (`ApiError`), a few answer with a plain-text body (`Content-Type: text/plain`): `Invalid proxy type`, `User don't have active order with this proxy type`, `User resident not set for user` (residential endpoints), `Addon not available for this product`, `Invalid addons_json` and the add-on quantity checks (add-on endpoints, purchase and calculation with add-ons), and errors returned by the proxy server on `signature/set` and `del-np/set`.
+        Invalid request; the reason is in `message`. Most checks answer with JSON (`ApiError`), a few answer with a plain-text body (`Content-Type: text/plain`): `Invalid proxy type`, `User don't have active order with this proxy type`, `Residential access is not set up for this account` (residential endpoints), `Addon not available for this product`, `Invalid addons_json` and the add-on quantity checks (add-on endpoints, purchase and calculation with add-ons), and errors returned by the proxy server on `signature/set` and `del-np/set`.
       content:
         application/json:
           schema:
@@ -82,8 +134,8 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ApiError'
-    UpstreamError:
-      description: 'The proxy provider failed or answered with an error (`Upstream error: <status>`)'
+    TemporaryError:
+      description: Temporary error on our side; retry later (`Temporarily unavailable, retry later`)
       content:
         application/json:
           schema:
@@ -103,6 +155,30 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ApiError'
+    Unavailable:
+      description: Temporarily unavailable, try again later
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    NotUpdated:
+      description: |
+        Available after the order update: the order does not have profiles and the reseller string format yet (`features_new` of the order info `GET /user/api/proxies/profile` is false). Messages: `Profiles are available after the order update` / `Available after the order update`
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    Refused:
+      description: |
+        Validation error or the request was refused; nothing changed. `code` names the reason, `message` explains it. Codes: `validation`, `not_found`, `profiles_not_for_plan`, `profiles_off`, `profiles_full`, `profile_deleted`, `profile_other_order`, `profile_no_own_limit`, `os_off`, `isp_off`, `speed_off`, `type_off` (`<name>_off`: the parameter is off in `features`), `speed_not_in_plan`, `type_premium_only`, `type_needs_country`, `isp_not_mobile`, `order_off`, `traffic_short`, `traffic_conflict`, `rotation_too_often`, `revision_conflict`, `login_taken`, `login_format_not_allowed`; any other refusal is `rejected`. Plain-text 400: no active order of `proxy_type`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+        text/plain:
+          schema:
+            type: string
+            example: User don't have active order with this proxy type
     IdempotencyMismatch:
       description: The Idempotency-Key was already used with a different request
       content:
@@ -147,9 +223,12 @@ components:
           type: boolean
         message:
           type: string
+        code:
+          type: string
+          description: Reason of a refused residential operation (see the `400` of the profile endpoints); absent in other errors
         rejected:
           type: boolean
-          description: 'Sub-user operations: `true` when the provider rejected the operation and nothing changed'
+          description: 'Sub-user operations: `true` when the operation was rejected and nothing changed'
         idempotency_state:
           type: string
           enum:
@@ -440,8 +519,11 @@ components:
         name:
           type: string
         data:
-          type: integer
-          description: Amount in GB (1 GB = 1 073 741 824 bytes), up to 100 000
+          type: number
+          format: double
+          minimum: 0.01
+          maximum: 100000
+          description: Amount in GB (1 GB = 1 073 741 824 bytes), up to 100 000. Fractions up to 2 decimal places, for example `1.5` or `0.25`; more decimals are rejected with 400. Converted to bytes and rounded to a whole byte.
         data_bytes:
           type: integer
           format: int64
@@ -463,8 +545,11 @@ components:
         proxy_type:
           type: string
         data:
-          type: integer
-          description: Amount in GB (1 GB = 1 073 741 824 bytes), up to 100 000
+          type: number
+          format: double
+          minimum: 0.01
+          maximum: 100000
+          description: Amount in GB (1 GB = 1 073 741 824 bytes), up to 100 000. Fractions up to 2 decimal places, for example `1.5` or `0.25`; more decimals are rejected with 400. Converted to bytes and rounded to a whole byte.
         data_bytes:
           type: integer
           format: int64
@@ -474,22 +559,24 @@ components:
     AnalyticsSeries:
       type: object
       description: |
-        The provider's answer, passed through unchanged. Its shape depends on `kind`:
+        Its shape depends on `kind`:
         * `overall`: `results` are time buckets `{timestamp, data, requests}`, empty intervals included as zeros; buckets are hourly on a short window and daily on a long one;
         * `domains`: `results` are hostnames `{hostname, data, requests}`, sorted by `data` descending; there is no `count`;
         * `connections`: `results` are open connections `{user_id, package_id, server_ip, connections}` right now; there is no period (`timezone`, `start`, `end`).
+
+        After the order update, buckets and hostnames may carry more numbers (for example `completed`, `errors`), and `connections` adds the total `connections`.
       properties:
         count:
           type: integer
-          description: Total number of results (`overall`)
+          description: Total number of results on all pages (`overall`)
         next:
           type: string
           nullable: true
-          description: Link to the next page
+          description: 'URL of the next page: this endpoint with the same query and the next `offset`; `null` on the last page'
         previous:
           type: string
           nullable: true
-          description: Link to the previous page
+          description: 'URL of the previous page: this endpoint with the same query and the previous `offset`; `null` on the first page'
         timezone:
           type: string
         start:
@@ -506,7 +593,7 @@ components:
               timestamp:
                 type: string
                 format: date-time
-                description: Start of the bucket (`overall`)
+                description: Start of the bucket (`overall`), for example `2026-12-01T13:00:00Z`
               hostname:
                 type: string
                 description: Destination host (`domains`)
@@ -525,14 +612,14 @@ components:
                 description: Package id (`connections`)
               server_ip:
                 type: string
-                description: IP of the gateway that holds the connections (`connections`)
+                description: Opaque label of a connection group (`connections`), stable between calls, for example `3f2a9c1b7d4e`; not an address
               connections:
                 type: integer
                 description: Open connections (`connections`)
     SubUserOrderState:
       type: object
       nullable: true
-      description: Sub-user quota state AFTER the operation (null when the provider returned no order object)
+      description: Sub-user quota state AFTER the operation (`null` when it is not known)
       properties:
         proxy_password:
           type: string
@@ -548,74 +635,92 @@ components:
           type: integer
           format: int64
           description: Remaining bytes (may be negative on overdraft)
-    Country:
+    PlaceRef:
       type: object
+      description: Parent place of an entry
       properties:
         code:
           type: string
-          maxLength: 10
-          description: ISO country code
         name:
           type: string
-          maxLength: 255
-          description: Country name
+          description: Name; empty when it is not known
       required:
         - code
         - name
-    Region:
+    PlaceDevices:
       type: object
+      description: |
+        Device numbers of a place. Shown to reseller accounts (after the order update, for any package; to every account once they are opened for everyone); absent otherwise and in parent places.
       properties:
-        code:
-          type: string
-          maxLength: 10
-          description: "Region or state code"
-        name:
-          type: string
-          maxLength: 255
-          description: "Region or state name"
-        country:
-          $ref: '#/components/schemas/Country'
-      required:
-        - code
-        - name
-        - country
-    City:
-      type: object
-      properties:
-        code:
-          type: string
-          maxLength: 50
-          description: "City code, usually a slug"
-        name:
-          type: string
-          maxLength: 255
-          description: City name
-        country:
-          $ref: '#/components/schemas/Country'
-        region:
-          type: object
+        devices:
+          type: integer
           nullable: true
+          description: Devices available now; `null` means unknown
+    Country:
+      allOf:
+        - type: object
           properties:
             code:
               type: string
               maxLength: 10
-              description: Region code
+              description: ISO country code, for the proxy string and the next level
             name:
               type: string
               maxLength: 255
-              description: Region name
+              description: Country name
           required:
             - code
             - name
-      required:
-        - code
-        - name
-        - country
+        - $ref: '#/components/schemas/PlaceDevices'
+    Region:
+      allOf:
+        - type: object
+          properties:
+            code:
+              type: string
+              maxLength: 10
+              description: Region or state code
+            name:
+              type: string
+              maxLength: 255
+              description: Region or state name
+            country:
+              $ref: '#/components/schemas/PlaceRef'
+          required:
+            - code
+            - name
+            - country
+        - $ref: '#/components/schemas/PlaceDevices'
+    City:
+      allOf:
+        - type: object
+          properties:
+            code:
+              type: string
+              maxLength: 50
+              description: City code (usually slug format); unique within its region only
+            name:
+              type: string
+              maxLength: 255
+              description: City name
+            country:
+              $ref: '#/components/schemas/PlaceRef'
+            region:
+              allOf:
+                - $ref: '#/components/schemas/PlaceRef'
+              nullable: true
+          required:
+            - code
+            - name
+            - country
+            - region
+        - $ref: '#/components/schemas/PlaceDevices'
     PagedCountriesResponse:
       type: object
       properties:
         count:
           type: integer
+          description: 'Number of entries in `results`: the whole list, no pagination'
         results:
           type: array
           items:
@@ -628,6 +733,7 @@ components:
       properties:
         count:
           type: integer
+          description: 'Number of entries in `results`: the whole list, no pagination'
         results:
           type: array
           items:
@@ -640,6 +746,7 @@ components:
       properties:
         count:
           type: integer
+          description: 'Number of entries in `results`: the whole list, no pagination'
         results:
           type: array
           items:
@@ -648,38 +755,43 @@ components:
         - count
         - results
     Isp:
-      type: object
-      properties:
-        code:
-          type: string
-          description: "ISP code, usually a slug"
-        name:
-          type: string
-          description: ISP name
-        country:
-          $ref: '#/components/schemas/Country'
-        region:
-          type: object
-          nullable: true
+      allOf:
+        - type: object
           properties:
             code:
               type: string
-              description: Region code
+              description: ISP code (slug) for the proxy string
             name:
               type: string
-              description: Region name
+              description: ISP name
+            type:
+              type: string
+              enum:
+                - resi
+                - mobile
+                - both
+              description: ISP type, after the order update (`mobile` and `both` are picked by `-type-mobile`)
+            country:
+              $ref: '#/components/schemas/PlaceRef'
+            region:
+              allOf:
+                - $ref: '#/components/schemas/PlaceRef'
+              nullable: true
+              description: The region the ISPs were listed in, or `null`
+            city:
+              $ref: '#/components/schemas/PlaceRef'
           required:
             - code
             - name
-      required:
-        - code
-        - name
-        - country
+            - country
+            - region
+        - $ref: '#/components/schemas/PlaceDevices'
     PagedIspsResponse:
       type: object
       properties:
         count:
           type: integer
+          description: 'Number of entries in `results`: the whole list, no pagination'
         results:
           type: array
           items:
@@ -687,6 +799,269 @@ components:
       required:
         - count
         - results
+    PackageFeatures:
+      type: object
+      nullable: true
+      description: |
+        The `features` field of the order info (`GET /user/api/proxies/profile`): which extra proxy-string parameters the package of the order serves. The field is present once the order is updated. A parameter that is off is ignored in the proxy string (the connection is served without it) and refused in a profile (`<name>_off`). Sticky/rotating, country, region, city and the `-udp` flag are always available. `null`: not known yet.
+      properties:
+        speed:
+          type: boolean
+          description: speed, speedmode, fallback
+        type:
+          type: boolean
+          description: type-mobile
+        os:
+          type: boolean
+        isp:
+          type: boolean
+        profiles:
+          type: boolean
+          description: Saved profiles of the order
+    Profile:
+      type: object
+      description: |
+        A profile of the order (`standart` and `premium` packages, after the order update): saved proxy-string parameters with its own login or its own IP port and an optional traffic limit of its own. Traffic of a profile is taken from the order (and from the profile's limit, when it has one).
+      properties:
+        profile:
+          type: string
+          format: uuid
+        name:
+          type: string
+        plan:
+          type: string
+          enum:
+            - standart
+            - premium
+        login:
+          type: string
+          nullable: true
+          description: Username of the profile (`rp_…`), used with the order's `proxy_password`
+        country:
+          type: string
+          nullable: true
+        region:
+          type: string
+          nullable: true
+        city:
+          type: string
+          nullable: true
+        isp:
+          type: string
+          nullable: true
+        sticky:
+          type: boolean
+        ttl_secs:
+          type: integer
+          nullable: true
+        os:
+          type: string
+          nullable: true
+        session_mode:
+          type: integer
+          nullable: true
+          enum:
+            - 1
+            - 2
+        udp:
+          type: boolean
+        speed:
+          type: string
+          nullable: true
+        speedmode:
+          type: string
+          nullable: true
+        fallback:
+          type: string
+          nullable: true
+        type:
+          type: string
+          nullable: true
+          enum:
+            - mobile
+        allowed_ips:
+          type: array
+          items:
+            type: string
+          description: Client addresses/prefixes that connect without a password; empty means login only
+        port:
+          type: integer
+          nullable: true
+          description: The profile's port when `allowed_ips` is set (shared range 10000-20000)
+        connection:
+          type: object
+          description: |
+            How to connect: by password, `{host, http_port, socks5_port, login, auth: "password"}`; by IP, `{host, port, protocols: ["http", "socks5"], auth: "ip"}`
+          properties:
+            host:
+              type: string
+            http_port:
+              type: integer
+            socks5_port:
+              type: integer
+            port:
+              type: integer
+            login:
+              type: string
+            protocols:
+              type: array
+              items:
+                type: string
+            auth:
+              type: string
+              enum:
+                - password
+                - ip
+        traffic:
+          type: object
+          description: The profile's own limit; decimal strings of bytes, `null` without a limit
+          properties:
+            own_limit:
+              type: boolean
+            cap_bytes:
+              type: string
+              nullable: true
+            spent_bytes:
+              type: string
+              nullable: true
+            left_bytes:
+              type: string
+              nullable: true
+        rotation:
+          type: object
+          nullable: true
+          description: |
+            Public IP-rotation link of the profile; `null` means no link. `url` is returned in every profile read (`GET /user/api/proxies/profiles`) and stays valid until it is reissued (`POST …/rotation`) or revoked (`DELETE …/rotation`).
+          properties:
+            url:
+              type: string
+              nullable: true
+              description: '`null`: the link cannot be shown; issue a new one with `POST …/rotation`'
+    ProfileRequest:
+      type: object
+      description: |
+        Profile settings, as in the proxy string. Unknown fields and `null` values are dropped. Rules: `os` and `session_mode` only for `premium` and sticky; `speed` only for sticky; `type: mobile` only for `premium` with a country; parameters that are off in `features` are refused (`<name>_off`).
+      properties:
+        name:
+          type: string
+        country:
+          type: string
+        region:
+          type: string
+        city:
+          type: string
+        isp:
+          type: string
+        sticky:
+          type: boolean
+          description: Keep one IP (sticky session); default false
+        ttl_secs:
+          type: integer
+        os:
+          type: string
+          enum:
+            - windows
+            - macos
+            - linux
+            - android
+            - ios
+            - other
+        session_mode:
+          type: integer
+          enum:
+            - 1
+            - 2
+        speed:
+          type: string
+          enum:
+            - medium
+            - high
+        speedmode:
+          type: string
+          enum:
+            - first
+            - window
+            - all
+        fallback:
+          type: string
+          enum:
+            - best
+        type:
+          type: string
+          enum:
+            - mobile
+            - resi
+          description: '`mobile`: a mobile ISP of the place (`-type-mobile`); `resi` or absent: any ISP'
+        udp:
+          type: boolean
+          description: The `-udp` flag (sticky session with UDP support)
+        allowed_ips:
+          type: array
+          items:
+            type: string
+          description: Addresses or prefixes (`203.0.113.7`, `198.51.100.0/24`) that connect without a password on the profile's port; empty means login only
+        cap_bytes:
+          type: string
+          description: First traffic limit of the profile at creation, bytes as a decimal string; later, use `…/data/add|subtract`
+      required:
+        - name
+    LoginFormat:
+      type: object
+      description: |
+        The reseller's proxy-string format (after the order update). It applies to the reseller and all their sub-users; the string always starts with the login.
+      properties:
+        success:
+          type: boolean
+        available:
+          type: boolean
+          description: '`false`: not a reseller account, or the order does not have the string format yet (`features_new` is false); there are no other fields then'
+        login:
+          type: string
+          nullable: true
+        original:
+          type: boolean
+          description: '`plan-…` strings are accepted (default true)'
+        standard:
+          type: boolean
+          description: The standard `login-key-value` string is accepted (default true); it can be closed only with a format of your own
+        revision:
+          type: string
+          description: Revision for `expected_revision` of the next `PUT`
+        definition:
+          type: object
+          nullable: true
+          description: |
+            `null`: the standard string. Otherwise `between` (separator between parameters) and `equals` (separator before a value), each one of `- _ . ~ ; , =`, and `names`, your names of the keys (`[a-z0-9_]{1,16}`): country, region, city, isp, os, sid, ttl, session_ttl, session_mode, failover_after, rotation, allow_relaxed_geo, speed, speedmode, fallback, type, plan, udp. Example: `{"between": "_", "equals": "-", "names": {"country": "c", "region": "state"}}` → `shop24_c-us_state-texas`.
+          properties:
+            between:
+              type: string
+            equals:
+              type: string
+            names:
+              type: object
+              additionalProperties:
+                type: string
+      required:
+        - success
+        - available
+    LoginFormatUpdate:
+      type: object
+      description: |
+        `expected_revision` and at least one other field; fields that are not named stay as they are. Applies to new connections in under a second; open connections are not cut.
+      properties:
+        expected_revision:
+          type: string
+          description: '`revision` from `GET`; if it changed in between, the answer is `409 revision_conflict`'
+        definition:
+          type: object
+          nullable: true
+          description: As in `LoginFormat.definition`; `null` returns to the standard string
+        original:
+          type: boolean
+        standard:
+          type: boolean
+      required:
+        - expected_revision
     CreateOrderAddonRequest:
       type: object
       properties:
@@ -748,7 +1123,7 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
-          $ref: '#/components/responses/UpstreamError'
+          $ref: '#/components/responses/TemporaryError'
   /user/api/orders/{order_id}/del-np/set:
     post:
       tags:
@@ -1165,6 +1540,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /user/api/orders/calculate:
     get:
       tags:
@@ -1397,7 +1774,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '502':
-          $ref: '#/components/responses/UpstreamError'
+          $ref: '#/components/responses/TemporaryError'
   /user/api/me:
     get:
       tags:
@@ -1638,6 +2015,8 @@ paths:
           $ref: '#/components/responses/IdempotencyMismatch'
         '500':
           $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /user/api/orders/{id}/tag:
     post:
       tags:
@@ -1732,17 +2111,20 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /user/api/proxies/profile:
     get:
       tags:
         - Residential Proxies
-      summary: "Account owner traffic"
-      description: "Returns the parent account's own total and remaining data for the given proxy type, aggregated across the parent's orders. Unlike the sub-user endpoints, this reflects the data of the account owner, not a sub-user."
+      summary: 'Order info: traffic, credentials and package parameters'
+      description: |
+        The order info of the package `proxy_type`: the account owner's own total and remaining data (not a sub-user's), the credentials of the proxy string and, once the order is updated, its package parameters. This is not a profile: saved profiles are listed by `GET /user/api/proxies/profiles`. `features_new` tells whether the order already has profiles and the reseller string format. `plan`, `status`, `expires` and `features` are added once the order is updated. `unlimited` has no traffic limit; its traffic numbers may be zeros.
       parameters:
         - in: query
           name: proxy_type
           required: true
-          description: Proxy type (standart | premium | unlimited)
+          description: 'Proxy type: `standart`, `premium` or `unlimited`'
           schema:
             type: string
       responses:
@@ -1767,12 +2149,38 @@ paths:
                   proxy_password:
                     type: string
                     description: Parent account's proxy password
+                  proxy_username:
+                    type: string
+                    nullable: true
+                    description: Login, the start of the proxy string's username; `null` when it is not known
+                  features_new:
+                    type: boolean
+                    description: Profiles (`/user/api/proxies/profiles`) and the reseller string format are enabled for the order
+                  plan:
+                    type: string
+                    enum:
+                      - standart
+                      - premium
+                      - unlimited
+                    description: Package of the order; present once the order is updated
+                  status:
+                    type: string
+                    nullable: true
+                    description: The order's status (`active`, …); present once the order is updated
+                  expires:
+                    type: string
+                    format: date-time
+                    nullable: true
+                    description: End of the order; `null` means no end date; present once the order is updated
+                  features:
+                    $ref: '#/components/schemas/PackageFeatures'
                 required:
                   - success
                   - data
                   - data_remain
                   - data_spent
                   - proxy_password
+                  - features_new
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -1780,7 +2188,7 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
-          $ref: '#/components/responses/UpstreamError'
+          $ref: '#/components/responses/TemporaryError'
   /user/api/proxies/analytics/{kind}:
     get:
       tags:
@@ -1795,6 +2203,10 @@ paths:
         * `connections`: connections open right now (no period).
 
         By default only the account's own traffic is counted. Pass `include_sub_users=true` to add every sub-user of the account.
+
+        After the order update, the period is counted in whole days (UTC; `timezone` is accepted and ignored): `start` and `end` take the same formats, a date-time is cut to its day, and an `end` at exactly `00:00` does not count that day; without `end` the period ends today, without `start` it covers 7 days up to `end`. `requests` is available for periods of up to 31 days: a longer `overall` period gives daily traffic with `requests: 0`; `domains` takes a period of up to 31 days. `limit` (1-1024) and `offset` page `overall` and `domains`: without `limit`, `overall` returns the whole period and `domains` up to 1024 hostnames.
+
+        `next` and `previous` are links to the neighbouring pages (`null` at the ends).
       parameters:
         - in: path
           name: kind
@@ -1809,7 +2221,7 @@ paths:
         - in: query
           name: proxy_type
           required: true
-          description: Proxy type (standart | premium | unlimited)
+          description: 'Proxy type: `standart`, `premium` or `unlimited`'
           schema:
             type: string
         - in: query
@@ -1839,7 +2251,7 @@ paths:
         - in: query
           name: limit
           required: false
-          description: Page size
+          description: Page size; follow `next` / `previous` of the answer to move between pages
           schema:
             type: integer
         - in: query
@@ -1862,19 +2274,19 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
-          $ref: '#/components/responses/UpstreamError'
+          $ref: '#/components/responses/TemporaryError'
   /user/api/proxies/sub-user/{user_id}/analytics/{kind}:
     get:
       tags:
         - Residential Proxies
       summary: Sub-user analytics
       description: |
-        The same statistics for a single sub-user of the account. Access is enforced by the provider: the request is made on behalf of the account, which can only read its own sub-users.
+        The same statistics for a single sub-user of the account. The account can read only its own sub-users. The period rules are those of `GET /user/api/proxies/analytics/{kind}`.
       parameters:
         - in: path
           name: user_id
           required: true
-          description: Sub-user id at the provider
+          description: Sub-user id (`user_id` from the sub-user list)
           schema:
             type: string
         - in: path
@@ -1890,7 +2302,7 @@ paths:
         - in: query
           name: proxy_type
           required: true
-          description: Proxy type (standart | premium | unlimited)
+          description: 'Proxy type: `standart`, `premium` or `unlimited`'
           schema:
             type: string
         - in: query
@@ -1914,7 +2326,7 @@ paths:
         - in: query
           name: limit
           required: false
-          description: Page size
+          description: Page size; follow `next` / `previous` of the answer to move between pages
           schema:
             type: integer
         - in: query
@@ -1937,7 +2349,7 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
-          $ref: '#/components/responses/UpstreamError'
+          $ref: '#/components/responses/TemporaryError'
   /user/api/proxies/sub-users:
     get:
       tags:
@@ -1947,7 +2359,7 @@ paths:
         - in: query
           name: proxy_type
           required: true
-          description: Proxy type (standart | premium | unlimited)
+          description: 'Proxy type: `standart`, `premium` or `unlimited`'
           schema:
             type: string
         - in: query
@@ -1963,7 +2375,7 @@ paths:
         - in: query
           name: search
           required: false
-          description: Provider-side search by sub-user name or login
+          description: Search by sub-user name or login
           schema:
             type: string
       responses:
@@ -1988,6 +2400,12 @@ paths:
                           type: string
                         first_name:
                           type: string
+                        username:
+                          type: string
+                          description: The sub-user's login, the start of its proxy string; present once the order is updated
+                        is_active:
+                          type: boolean
+                          description: The sub-user is enabled; present once the order is updated
                         proxy_password:
                           type: string
                         data:
@@ -2010,7 +2428,7 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
-          $ref: '#/components/responses/UpstreamError'
+          $ref: '#/components/responses/TemporaryError'
   /user/api/proxies/sub-user/{user_id}:
     get:
       tags:
@@ -2025,7 +2443,7 @@ paths:
         - in: query
           name: proxy_type
           required: true
-          description: Proxy type (standart | premium | unlimited)
+          description: 'Proxy type: `standart`, `premium` or `unlimited`'
           schema:
             type: string
       responses:
@@ -2048,6 +2466,12 @@ paths:
                           type: string
                         first_name:
                           type: string
+                        username:
+                          type: string
+                          description: The sub-user's login, the start of its proxy string; present once the order is updated
+                        is_active:
+                          type: boolean
+                          description: The sub-user is enabled; present once the order is updated
                         proxy_password:
                           type: string
                         data:
@@ -2070,7 +2494,7 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
-          description: Provider error (the sub-user may still exist, retry)
+          description: The service failed (the sub-user may still exist, so retry)
           content:
             application/json:
               schema:
@@ -2108,11 +2532,13 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
-          description: The provider did not delete the sub-user (it still exists). Deleting an already deleted sub-user is a success.
+          description: The sub-user was not deleted (it still exists). Deleting an already deleted sub-user is a success.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
     patch:
       tags:
         - Residential Proxies
@@ -2126,7 +2552,7 @@ paths:
         - in: query
           name: proxy_type
           required: true
-          description: Proxy type (standart | premium | unlimited)
+          description: 'Proxy type: `standart`, `premium` or `unlimited`'
           schema:
             type: string
       requestBody:
@@ -2157,6 +2583,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /user/api/proxies/sub-user:
     post:
       tags:
@@ -2169,7 +2597,7 @@ paths:
         - in: query
           name: proxy_type
           required: true
-          description: Proxy type (standart | premium | unlimited)
+          description: 'Proxy type: `standart`, `premium` or `unlimited`'
           schema:
             type: string
       requestBody:
@@ -2183,8 +2611,11 @@ paths:
                 name:
                   type: string
                 data:
-                  type: integer
-                  description: Amount in GB (1 GB = 1 073 741 824 bytes), up to 100 000
+                  type: number
+                  format: double
+                  minimum: 0.01
+                  maximum: 100000
+                  description: Amount in GB (1 GB = 1 073 741 824 bytes), up to 100 000. Fractions up to 2 decimal places, for example `1.5` or `0.25`; more decimals are rejected with 400. Converted to bytes and rounded to a whole byte.
                 data_bytes:
                   type: integer
                   format: int64
@@ -2210,6 +2641,12 @@ paths:
                           type: string
                         first_name:
                           type: string
+                        username:
+                          type: string
+                          description: The sub-user's login, the start of its proxy string; present once the order is updated
+                        is_active:
+                          type: boolean
+                          description: The sub-user is enabled; present once the order is updated
                         proxy_password:
                           type: string
                         data:
@@ -2225,7 +2662,7 @@ paths:
                         - data
                         - data_spent
         '400':
-          description: 'Validation error, or the provider rejected the request (`rejected: true`); nothing was created'
+          description: 'Validation error, or the request was rejected (`rejected: true`); nothing was created'
           content:
             application/json:
               schema:
@@ -2241,11 +2678,13 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
-          description: 'Provider unreachable: the outcome is UNKNOWN; retry with the same Idempotency-Key'
+          description: The service is unreachable, so the outcome is UNKNOWN; retry with the same Idempotency-Key
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /user/api/proxies/sub-user/{user_id}/data/add:
     post:
       tags:
@@ -2261,7 +2700,7 @@ paths:
         - in: query
           name: proxy_type
           required: true
-          description: Proxy type (standart | premium | unlimited)
+          description: 'Proxy type: `standart`, `premium` or `unlimited`'
           schema:
             type: string
       requestBody:
@@ -2273,8 +2712,11 @@ paths:
               description: Either `data` or `data_bytes` is required; `data_bytes` takes precedence.
               properties:
                 data:
-                  type: integer
-                  description: Amount in GB (1 GB = 1 073 741 824 bytes), up to 100 000
+                  type: number
+                  format: double
+                  minimum: 0.01
+                  maximum: 100000
+                  description: Amount in GB (1 GB = 1 073 741 824 bytes), up to 100 000. Fractions up to 2 decimal places, for example `1.5` or `0.25`; more decimals are rejected with 400. Converted to bytes and rounded to a whole byte.
                 data_bytes:
                   type: integer
                   format: int64
@@ -2298,7 +2740,7 @@ paths:
                   - success
                   - message
         '400':
-          description: 'Validation error, or the provider rejected the operation (`rejected: true`); the quota did NOT change'
+          description: 'Validation error, or the operation was rejected (`rejected: true`); the quota did NOT change'
           content:
             application/json:
               schema:
@@ -2314,11 +2756,13 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
-          description: 'Provider unreachable: the outcome is UNKNOWN; retry with the same Idempotency-Key'
+          description: The service is unreachable, so the outcome is UNKNOWN; retry with the same Idempotency-Key
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /user/api/proxies/sub-user/{user_id}/data/subtract:
     post:
       tags:
@@ -2334,7 +2778,7 @@ paths:
         - in: query
           name: proxy_type
           required: true
-          description: Proxy type (standart | premium | unlimited)
+          description: 'Proxy type: `standart`, `premium` or `unlimited`'
           schema:
             type: string
       requestBody:
@@ -2346,8 +2790,11 @@ paths:
               description: Either `data` or `data_bytes` is required; `data_bytes` takes precedence.
               properties:
                 data:
-                  type: integer
-                  description: Amount in GB (1 GB = 1 073 741 824 bytes), up to 100 000
+                  type: number
+                  format: double
+                  minimum: 0.01
+                  maximum: 100000
+                  description: Amount in GB (1 GB = 1 073 741 824 bytes), up to 100 000. Fractions up to 2 decimal places, for example `1.5` or `0.25`; more decimals are rejected with 400. Converted to bytes and rounded to a whole byte.
                 data_bytes:
                   type: integer
                   format: int64
@@ -2371,7 +2818,7 @@ paths:
                   - success
                   - message
         '400':
-          description: 'Validation error, or the provider rejected the operation (`rejected: true`); the quota did NOT change'
+          description: 'Validation error, or the operation was rejected (`rejected: true`); the quota did NOT change'
           content:
             application/json:
               schema:
@@ -2387,11 +2834,13 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
-          description: 'Provider unreachable: the outcome is UNKNOWN; retry with the same Idempotency-Key'
+          description: The service is unreachable, so the outcome is UNKNOWN; retry with the same Idempotency-Key
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /user/api/proxies/sub-user/{user_id}/password:
     post:
       tags:
@@ -2406,7 +2855,7 @@ paths:
         - in: query
           name: proxy_type
           required: true
-          description: Proxy type (standart | premium | unlimited)
+          description: 'Proxy type: `standart`, `premium` or `unlimited`'
           schema:
             type: string
       responses:
@@ -2436,23 +2885,51 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
-          description: The provider did not rotate the password (the old one is still valid)
+          description: The password was not changed (the old one is still valid)
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /user/api/proxies/countries:
     get:
       tags:
         - Residential Proxies
       summary: Country list
+      description: |
+        The whole list comes in one response: there is no pagination. Paging parameters (`page`, `page_size`, `limit`, `offset`) are accepted for compatibility and ignored.
+        Reseller accounts get the device numbers of every entry (`devices`, see `PlaceDevices`) and can filter by them with `min_count` / `max_count`. After the order update, entries can carry more fields, and `type` narrows the list to mobile or residential ISPs.
       parameters:
         - in: query
           name: proxy_type
           required: true
-          description: Proxy type (standart | premium | unlimited)
+          description: 'Proxy type: `standart`, `premium` or `unlimited`'
           schema:
             type: string
+        - in: query
+          name: min_count
+          required: false
+          description: Reseller accounts only. Keep entries with at least this many available devices (`devices`), inclusive. Digits only. Other accounts get 403; before the order update, only the `premium` package (400 otherwise).
+          schema:
+            type: integer
+            minimum: 0
+        - in: query
+          name: max_count
+          required: false
+          description: Reseller accounts only. Keep entries with at most this many available devices (`devices`), inclusive. Must not be less than `min_count`.
+          schema:
+            type: integer
+            minimum: 0
+        - in: query
+          name: type
+          required: false
+          description: '`mobile`: places with mobile ISPs (ISPs of type `mobile` or `both`); `resi`: residential. Available after the order update (400 until then).'
+          schema:
+            type: string
+            enum:
+              - mobile
+              - resi
       responses:
         '200':
           description: Success
@@ -2464,18 +2941,33 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Device-count filters for an account that may not see device numbers
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '500':
           $ref: '#/components/responses/ServerError'
+        '502':
+          description: Locations are temporarily unavailable; retry later (`Failed to get residential proxy <kind>`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
   /user/api/proxies/regions:
     get:
       tags:
         - Residential Proxies
       summary: Region list
+      description: |
+        The whole list comes in one response: there is no pagination. Paging parameters (`page`, `page_size`, `limit`, `offset`) are accepted for compatibility and ignored.
+        Reseller accounts get the device numbers of every entry (`devices`, see `PlaceDevices`) and can filter by them with `min_count` / `max_count`. After the order update, entries can carry more fields, and `type` narrows the list to mobile or residential ISPs.
       parameters:
         - in: query
           name: proxy_type
           required: true
-          description: Proxy type (standart | premium | unlimited)
+          description: 'Proxy type: `standart`, `premium` or `unlimited`'
           schema:
             type: string
         - in: query
@@ -2484,6 +2976,29 @@ paths:
           description: ISO country code
           schema:
             type: string
+        - in: query
+          name: min_count
+          required: false
+          description: Reseller accounts only. Keep entries with at least this many available devices (`devices`), inclusive. Digits only. Other accounts get 403; before the order update, only the `premium` package (400 otherwise).
+          schema:
+            type: integer
+            minimum: 0
+        - in: query
+          name: max_count
+          required: false
+          description: Reseller accounts only. Keep entries with at most this many available devices (`devices`), inclusive. Must not be less than `min_count`.
+          schema:
+            type: integer
+            minimum: 0
+        - in: query
+          name: type
+          required: false
+          description: '`mobile`: places with mobile ISPs (ISPs of type `mobile` or `both`); `resi`: residential. Available after the order update (400 until then).'
+          schema:
+            type: string
+            enum:
+              - mobile
+              - resi
       responses:
         '200':
           description: Success
@@ -2495,18 +3010,33 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Device-count filters for an account that may not see device numbers
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '500':
           $ref: '#/components/responses/ServerError'
+        '502':
+          description: Locations are temporarily unavailable; retry later (`Failed to get residential proxy <kind>`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
   /user/api/proxies/cities:
     get:
       tags:
         - Residential Proxies
       summary: City list
+      description: |
+        The whole list comes in one response: there is no pagination. Paging parameters (`page`, `page_size`, `limit`, `offset`) are accepted for compatibility and ignored.
+        Reseller accounts get the device numbers of every entry (`devices`, see `PlaceDevices`) and can filter by them with `min_count` / `max_count`. After the order update, entries can carry more fields, and `type` narrows the list to mobile or residential ISPs.
       parameters:
         - in: query
           name: proxy_type
           required: true
-          description: Proxy type (standart | premium | unlimited)
+          description: 'Proxy type: `standart`, `premium` or `unlimited`'
           schema:
             type: string
         - in: query
@@ -2521,6 +3051,29 @@ paths:
           description: "Region or state code"
           schema:
             type: string
+        - in: query
+          name: min_count
+          required: false
+          description: Reseller accounts only. Keep entries with at least this many available devices (`devices`), inclusive. Digits only. Other accounts get 403; before the order update, only the `premium` package (400 otherwise).
+          schema:
+            type: integer
+            minimum: 0
+        - in: query
+          name: max_count
+          required: false
+          description: Reseller accounts only. Keep entries with at most this many available devices (`devices`), inclusive. Must not be less than `min_count`.
+          schema:
+            type: integer
+            minimum: 0
+        - in: query
+          name: type
+          required: false
+          description: '`mobile`: places with mobile ISPs (ISPs of type `mobile` or `both`); `resi`: residential. Available after the order update (400 until then).'
+          schema:
+            type: string
+            enum:
+              - mobile
+              - resi
       responses:
         '200':
           description: Success
@@ -2532,23 +3085,45 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Device-count filters for an account that may not see device numbers
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '500':
           $ref: '#/components/responses/ServerError'
+        '502':
+          description: Locations are temporarily unavailable; retry later (`Failed to get residential proxy <kind>`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
   /user/api/proxies/isps:
     get:
       tags:
         - Residential Proxies
       summary: List ISPs
-      description: "Internet providers available inside a city; the fourth targeting level after country, region and city. Unlike the other location endpoints this one needs the full chain: `country_code`, `region_code` AND `city_code` are all required, because upstream ISPs are bound to a city. Premium package only: the ISP catalogue is not maintained for the standart and unlimited packages, and any other `proxy_type` is rejected with 400. ISPs are listed for major cities only, so an empty `results` with `count: 0` is a normal answer for a smaller city."
+      description: |
+        Internet providers (ISPs) for the `isp` parameter of the proxy string.
+        * ISPs of a whole country: only `country_code`;
+        * ISPs of a region: add `region_code`;
+        * ISPs of a city: add `city_code` together with `region_code`. A city code is unique only within its region (the same code can name cities in several regions of a country), so a city is always named with its region.
+
+        Until the order update, ISPs are served for the `premium` package with `country_code`, `region_code` and `city_code` all given; after it, for every package and at each of the three levels above. A city may have no ISPs listed: an empty `results` with `count: 0` is a normal answer.
+        The whole list comes in one response: there is no pagination. Paging parameters (`page`, `page_size`, `limit`, `offset`) are accepted for compatibility and ignored.
+        Reseller accounts get the device numbers of every entry (`devices`, see `PlaceDevices`) and can filter by them with `min_count` / `max_count`. After the order update, entries can carry more fields, and `type` narrows the list to mobile or residential ISPs.
       parameters:
         - in: query
           name: proxy_type
           required: true
-          description: "Must be `premium`; ISP targeting is premium-only"
+          description: Package of your order (`standart`, `premium`, `unlimited`); until the order update, only `premium`
           schema:
             type: string
             enum:
+              - standart
               - premium
+              - unlimited
         - in: query
           name: country_code
           required: true
@@ -2557,16 +3132,39 @@ paths:
             type: string
         - in: query
           name: region_code
-          required: true
-          description: "Region or state code"
+          required: false
+          description: 'Region code (state/province code): ISPs of this region; needed with `city_code`. Until the order update, always needed'
           schema:
             type: string
         - in: query
           name: city_code
-          required: true
-          description: City code from GET /user/api/proxies/cities
+          required: false
+          description: 'City code from `GET /user/api/proxies/cities`: ISPs of this city; needs `region_code` (city codes are unique within a region). Until the order update, always needed'
           schema:
             type: string
+        - in: query
+          name: min_count
+          required: false
+          description: Reseller accounts only. Keep entries with at least this many available devices (`devices`), inclusive. Digits only. Other accounts get 403; before the order update, only the `premium` package (400 otherwise).
+          schema:
+            type: integer
+            minimum: 0
+        - in: query
+          name: max_count
+          required: false
+          description: Reseller accounts only. Keep entries with at most this many available devices (`devices`), inclusive. Must not be less than `min_count`.
+          schema:
+            type: integer
+            minimum: 0
+        - in: query
+          name: type
+          required: false
+          description: '`mobile`: places with mobile ISPs (ISPs of type `mobile` or `both`); `resi`: residential. Available after the order update (400 until then).'
+          schema:
+            type: string
+            enum:
+              - mobile
+              - resi
       responses:
         '200':
           description: Success
@@ -2578,8 +3176,520 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Device-count filters for an account that may not see device numbers
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '500':
           $ref: '#/components/responses/ServerError'
+        '502':
+          description: Locations are temporarily unavailable; retry later (`Failed to get residential proxy <kind>`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /user/api/proxies/password:
+    post:
+      tags:
+        - Residential Proxies
+      summary: Change the account's proxy password
+      description: |
+        Issues a new proxy password for your order of `proxy_type`, like the "change password" button in the dashboard. The previous password stops working for new connections; sub-users keep their own passwords.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/ProxyType'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                    example: Proxy password changed successfully
+                  proxy_password:
+                    type: string
+                    nullable: true
+                    description: 'The new proxy password (`null`: not returned by this call; read it with `GET /user/api/proxies/profile`)'
+                required:
+                  - success
+                  - message
+                  - proxy_password
+        '400':
+          $ref: '#/components/responses/Refused'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: The account has no order of this package
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          description: The password service failed; the old password may still be valid. Read `GET /user/api/proxies/profile` or retry with the same Idempotency-Key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /user/api/proxies/login-format:
+    get:
+      tags:
+        - Residential Proxies
+      summary: Reseller proxy-string format
+      description: |
+        The proxy-string format of a reseller account (after the order update): separators, names of the keys and whether `plan-…` and the standard string are still accepted. It applies to the reseller and every sub-user. If this is not a reseller account, or the order does not have the string format yet (`features_new` is false), the answer is `{"success": true, "available": false}`.
+      parameters:
+        - $ref: '#/components/parameters/ProxyType'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginFormat'
+        '400':
+          $ref: '#/components/responses/Refused'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+    put:
+      tags:
+        - Residential Proxies
+      summary: Save the reseller proxy-string format
+      description: |
+        Saves the format and the `original` / `standard` switches in one change (compare-and-set on `expected_revision`). Reseller accounts only. Applies to new connections in under a second; open connections are not cut. A string that is closed gets the usual `407`, without a ban.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/ProxyType'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginFormatUpdate'
+            example:
+              expected_revision: '0'
+              definition:
+                between: _
+                equals: '-'
+                names:
+                  country: c
+                  region: state
+              original: false
+      responses:
+        '200':
+          description: The format after the change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginFormat'
+        '400':
+          description: |
+            The body is not `expected_revision` plus at least one of `definition`, `original`, `standard` (`Body: …`), or the format was refused (two names cannot be told apart, a separator outside the list, the standard string closed without a format of your own…); `message` has the reason. Plain-text 400: no active order of `proxy_type`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+            text/plain:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: '`Only reseller accounts can set the proxy string format`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          $ref: '#/components/responses/NotUpdated'
+        '409':
+          description: '`message` is the code `revision_conflict`: the format changed since your `GET`; read it again'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+  /user/api/proxies/profiles:
+    get:
+      tags:
+        - Residential Proxies
+      summary: List profiles
+      description: |
+        Profiles of your order (`standart` and `premium`, after the order update: when `features_new` of the order info `GET /user/api/proxies/profile` is true). A profile keeps proxy-string parameters under a login of its own (`rp_…` with the order's password) or on an IP port for listed client addresses, with an optional traffic limit of its own.
+      parameters:
+        - $ref: '#/components/parameters/ProxyType'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  count:
+                    type: integer
+                  profiles:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Profile'
+                required:
+                  - success
+                  - count
+                  - profiles
+        '400':
+          description: '`Profiles exist only for traffic packages` (`unlimited`), or plain-text 400: no active order of `proxy_type`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+            text/plain:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotUpdated'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+  /user/api/proxies/profiles/{profile_id}:
+    put:
+      tags:
+        - Residential Proxies
+      summary: Create or change a profile
+      description: |
+        Creates the profile with your UUID or brings it in line with the body. Repeating the same body changes nothing, so a retry is safe. An IP profile's port may change only when its new address list overlaps another one on the port. Changes apply to new connections; changing `allowed_ips` or settings does not touch other profiles.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - in: path
+          name: profile_id
+          required: true
+          description: UUID chosen by you
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/ProxyType'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileRequest'
+            example:
+              name: shop-us
+              country: us
+              region: texas
+              sticky: true
+              ttl_secs: 1800
+              udp: true
+      responses:
+        '200':
+          description: The profile after the change
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  profile:
+                    $ref: '#/components/schemas/Profile'
+                required:
+                  - success
+                  - profile
+        '400':
+          $ref: '#/components/responses/Refused'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotUpdated'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    delete:
+      tags:
+        - Residential Proxies
+      summary: Delete a profile
+      description: Closes the profile's login and port and cuts its connections. Deleting a deleted profile is a success.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - in: path
+          name: profile_id
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/ProxyType'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                    example: Profile deleted
+                required:
+                  - success
+                  - message
+        '400':
+          $ref: '#/components/responses/Refused'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotUpdated'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /user/api/proxies/profiles/{profile_id}/rotation:
+    post:
+      tags:
+        - Residential Proxies
+      summary: Issue the profile's IP-rotation link
+      description: |
+        Issues a public link (`profile.rotation.url`, `…/user/api/rotate/<token>` of this API) that changes the IP of the profile's sticky session. A new link replaces the previous one, which stops working. The link is also returned in profile reads (`GET /user/api/proxies/profiles` → `rotation.url`) and stays valid until it is reissued or revoked.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - in: path
+          name: profile_id
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/ProxyType'
+      responses:
+        '200':
+          description: The profile with `rotation.url`
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  profile:
+                    $ref: '#/components/schemas/Profile'
+                required:
+                  - success
+                  - profile
+        '400':
+          $ref: '#/components/responses/Refused'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotUpdated'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+    delete:
+      tags:
+        - Residential Proxies
+      summary: Revoke the profile's IP-rotation link
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - in: path
+          name: profile_id
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/ProxyType'
+      responses:
+        '200':
+          description: The profile without a link (`rotation` is null)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  profile:
+                    $ref: '#/components/schemas/Profile'
+                required:
+                  - success
+                  - profile
+        '400':
+          $ref: '#/components/responses/Refused'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotUpdated'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+  /user/api/proxies/profiles/{profile_id}/data/{op}:
+    post:
+      tags:
+        - Residential Proxies
+      summary: Add or subtract traffic of a profile's limit
+      description: |
+        Changes the profile's own traffic limit (the first change creates it). Traffic of the profile is still taken from the order. With the same Idempotency-Key, a retry does not change the limit twice.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - in: path
+          name: profile_id
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - in: path
+          name: op
+          required: true
+          description: '`add` or `subtract` (anything else gives 404)'
+          schema:
+            type: string
+            enum:
+              - add
+              - subtract
+        - $ref: '#/components/parameters/ProxyType'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Either `data` or `data_bytes` is required; `data_bytes` takes precedence.
+              properties:
+                data:
+                  type: number
+                  format: double
+                  minimum: 0.01
+                  maximum: 100000
+                  description: Amount in GB (1 GB = 1 073 741 824 bytes), up to 2 decimal places
+                data_bytes:
+                  type: integer
+                  format: int64
+                  description: Amount in bytes, up to 100 000 GB
+      responses:
+        '200':
+          description: The profile after the change
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  profile:
+                    $ref: '#/components/schemas/Profile'
+                required:
+                  - success
+                  - profile
+        '400':
+          $ref: '#/components/responses/Refused'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotUpdated'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /user/api/rotate/{token}:
+    get:
+      tags:
+        - Residential Proxies
+      summary: Rotate a profile's IP by its public link
+      description: |
+        The public link from `POST /user/api/proxies/profiles/{profile_id}/rotation`; no API key is needed: the token is the only key, so keep it secret. The profile's sticky session gets a new IP; open connections of the profile reconnect. Not more than once a second per link. `POST` does the same.
+      security: []
+      parameters:
+        - in: path
+          name: token
+          required: true
+          schema:
+            type: string
+            minLength: 43
+            maxLength: 43
+      responses:
+        '204':
+          description: The IP will change
+        '404':
+          description: '`Rotation link not found` (unknown or revoked link)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '429':
+          description: '`Not more than once a second` (also after too many unknown links from one address)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '503':
+          description: '`Rotation is temporarily unavailable`; retry'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+    post:
+      tags:
+        - Residential Proxies
+      summary: Rotate a profile's IP by its public link (POST)
+      description: Same as `GET`.
+      security: []
+      parameters:
+        - in: path
+          name: token
+          required: true
+          schema:
+            type: string
+            minLength: 43
+            maxLength: 43
+      responses:
+        '204':
+          description: The IP will change
+        '404':
+          description: '`Rotation link not found`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '429':
+          description: '`Not more than once a second`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '503':
+          description: '`Rotation is temporarily unavailable`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
   /health:
     get:
       tags:
