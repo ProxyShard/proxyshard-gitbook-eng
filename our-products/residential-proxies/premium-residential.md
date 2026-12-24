@@ -20,7 +20,9 @@ Step-by-step purchase and payment guide: [Purchasing residential proxies](../../
 | [Device OS filtering](../p0f-spoofing.md) | Available |
 | Unlimited plan           | Not available                         |
 | Billing                  | Per gigabyte (Pay as you go)         |
-| Targeting                | Country / Region / City / Operator   |
+| Targeting | Country, region, city, ISP, and network type (`ISP type`). You can select an ISP and network type without a region or city. |
+| [Session modes](how-to-use-residential-proxies.md) | Sticky, Rotating, Static IP |
+| [Speed filter](how-to-use-residential-proxies.md) | Medium starts at 10 Mbps and High at 25 Mbps. `Fallback → Best` allows a lower speed. |
 | Price                    | **$3 / GB**                          |
 
 {% hint style="warning" %}

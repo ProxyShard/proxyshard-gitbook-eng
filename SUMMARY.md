@@ -10,6 +10,10 @@
   * [Standard Residential](our-products/residential-proxies/standard-residential.md)
   * [Unlimited Residential](our-products/residential-proxies/unlimited-residential-proxy.md)
   * [Premium Residential](our-products/residential-proxies/premium-residential.md)
+  * [Sessions and filters](our-products/residential-proxies/how-to-use-residential-proxies.md)
+  * [Connection string](our-products/residential-proxies/connection-string.md)
+  * [Profiles](our-products/residential-proxies/profiles.md)
+  * [Users](our-products/residential-proxies/users.md)
   * [Standard and Unlimited countries](our-products/residential-proxies/available-countries.md)
   * [Premium countries](our-products/residential-proxies/premium-available-countries.md)
 * [Datacenter proxies](our-products/datacenter-proxies.md)
@@ -132,6 +136,12 @@
 ## APIs and integrations <a href="#api-and-integrations" id="api-and-integrations"></a>
 
 * [Getting started](proxyshard-api/getting-started.md)
+* [Residential proxies via API](proxyshard-api/residential/README.md)
+  * [Profiles and IP rotation](proxyshard-api/residential/profiles.md)
+  * [Users and access](proxyshard-api/residential/users.md)
+  * [Statistics](proxyshard-api/residential/statistics.md)
+  * [Reseller settings](proxyshard-api/residential/resellers.md)
+  * [Errors and retries](proxyshard-api/residential/errors.md)
 
 ## ShardX API <a href="#shardx-api" id="shardx-api"></a>
 

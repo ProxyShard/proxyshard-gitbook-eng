@@ -31,7 +31,7 @@ tags:
     description: Operations for datacenter and ISP proxies
   - name: Residential Proxies
     description: |
-      Operations for residential proxies. Every residential endpoint picks your order by `proxy_type`: `standart`, `premium` or `unlimited`; without an active order of that package the answer is a plain-text 400.
+      The residential proxy API supports Standard and Premium. Set `proxy_type` to `standart` or `premium`. If there is no active order for the selected plan, the API returns 400 with an error message.
 
       **Order update.** New capabilities (profiles, IP-rotation links, the reseller string format, the extra proxy-string parameters below and the extra fields marked in this reference) become available after the update of your order's package. The update does not break existing integrations: paths, parameters and fields stay the same and keep their meaning; new fields are only added. The order info (`GET /user/api/proxies/profile`) shows whether the order already has the new capabilities: `plan` is present once the order is updated, and `features_new` tells whether profiles and the reseller string format are enabled for it.
 
@@ -39,13 +39,15 @@ tags:
 
       **Proxy string (after the update).** Host and ports are those of your order (HTTP `8080`, SOCKS5 `1080`). The password is `proxy_password` of the order info (`GET /user/api/proxies/profile`) or of a sub-user. The username is your login (`proxy_username`, or `username` of a sub-user) optionally followed by `-key-value` pairs, for example `mylogin-country-us-region-texas-city-dallas-sid-ab12cd34-ttl-1800`:
       * `country` (ISO code or `any`), `region`, `city`, `isp`, `asn`: codes from the location endpoints (`/user/api/proxies/countries`, `regions`, `cities`, `isps`); a hyphen inside a value is not possible;
-      * `sid`: sticky session id `[A-Za-z0-9_]{1,64}` (case-sensitive); without it every connection may get a new IP; `ttl`: how long the sticky IP is kept, in seconds (`ttl-1800`) or as `XhYmZs` (`ttl-30m`);
-      * `premium` only: `session_mode-1` (switch to another IP when the device goes away, the default) or `session_mode-2` (strict: keep the IP), and `os` (`windows`, `macos`, `linux`, `android`, `ios`);
-      * `speed` (`medium`, `high`; sticky only), `speedmode` (`first`, `window`, `all`), `fallback` (`best`);
-      * `type-mobile`: a mobile ISP of the named place (`premium`, a country is required);
-      * `udp`: a flag without a value; a sticky session gets an IP that supports UDP, so TCP and UDP of the session leave through one IP; when no such IP is available, the request is refused with `4004`.
+      * `sid` identifies a Sticky session. It must match `[A-Za-z0-9_]{1,64}` and is case-sensitive. Without `sid`, each new connection may use a different IP.
+      * `ttl` sets a session lifetime of 60 to 86,400 seconds. Use seconds (`-ttl-1800`) or `XhYmZs` notation (`-ttl-30m`). In the dashboard, `TTL = 0` means 24 hours.
+      * On Premium, the default `-session_mode-1` allows the IP to change if the device goes offline. With `Static IP` (`-session_mode-2`), the session keeps the original IP. You may be unable to connect until the device returns or the session ends.
+      * On Premium, `os` selects the device OS (`windows`, `macos`, `linux`, `android`, `ios`). To use a mobile ISP, set the country and add `-type-mobile`. You can choose an ISP or network type without a region or city.
+      * `-speed-medium` sets a 10 Mbps threshold and `-speed-high` sets 25 Mbps. The speed filter works with Sticky on Standard and Premium. Omit `speed` to ignore speed when selecting a device.
+      * `-fallback-best` allows the closest available speed if no matching device reaches the threshold. The dashboard defaults to `Best`. For a strict threshold (`Fallback → Off`), use `-speed-medium` or `-speed-high` without `-fallback-best`. The connection then fails if no device qualifies. Without `speed`, `fallback` has no effect.
+      * `-udp` takes no value. In `Sticky`, `Rotating`, and `Static IP` modes it selects only devices with UDP support. Without the flag, devices with or without UDP qualify. In a Sticky session with `-udp`, TCP and UDP use the same exit IP. If the session device lacks UDP support, the proxy returns code `4004`.
 
-      Which of `speed`/`type`/`os`/`isp` the package serves is in `features` of the order info (`GET /user/api/proxies/profile`); a parameter that is off is ignored. Unknown keys with a value are ignored. A profile's login (`rp_…`) or its IP port replaces the parameters (see the profile endpoints). Resellers can rename keys and separators (`/user/api/proxies/login-format`).
+      `GET /user/api/proxies/profile` returns plan settings in `features`. Set speed in the username for an individual connection or in the `speed` field for a saved profile. Unknown keys with values are ignored. Using a profile username (`rp_…`) or IP port applies the profile settings. Resellers can rename keys and change separators via `/user/api/proxies/login-format`.
 
       **Proxy error codes.** When the proxy refuses a connection, an HTTP client gets the status below with an empty body and two headers, `X-Error-Code` (the code) and `X-Error-Message` (its text); `407` also carries `Proxy-Authenticate: Basic realm="proxy"`. A SOCKS5 client gets the reply below (SOCKS5 has no text: use the reply and, when needed, repeat the request over HTTP to read the code). Answers of the target site itself (after `200 Connection Established` or SOCKS5 reply `00`) are passed as they are.
 
@@ -84,13 +86,12 @@ components:
       in: query
       name: proxy_type
       required: true
-      description: 'Residential package of your active order: `standart`, `premium` or `unlimited`'
+      description: 'Residential plan of the active order, either `standart` or `premium`'
       schema:
         type: string
         enum:
           - standart
           - premium
-          - unlimited
     IdempotencyKey:
       in: header
       name: Idempotency-Key
@@ -803,11 +804,11 @@ components:
       type: object
       nullable: true
       description: |
-        The `features` field of the order info (`GET /user/api/proxies/profile`): which extra proxy-string parameters the package of the order serves. The field is present once the order is updated. A parameter that is off is ignored in the proxy string (the connection is served without it) and refused in a profile (`<name>_off`). Sticky/rotating, country, region, city and the `-udp` flag are always available. `null`: not known yet.
+        After an order upgrade, `GET /user/api/proxies/profile` returns plan capabilities in `features`. Set connection options in the username or profile. Unsupported parameters are ignored in usernames and return `<name>_off` when saving a profile. Sticky, rotation, country, region, city, and `-udp` are always available. A value of `null` means plan details are not yet known.
       properties:
         speed:
           type: boolean
-          description: speed, speedmode, fallback
+          description: 'Order flag for speed settings. Choose `medium` or `high` in the username or the profile’s `speed` field.'
         type:
           type: boolean
           description: type-mobile
@@ -854,26 +855,28 @@ components:
         ttl_secs:
           type: integer
           nullable: true
+          description: 'Session lifetime in seconds'
         os:
           type: string
           nullable: true
         session_mode:
           type: integer
           nullable: true
+          description: 'On Premium, `1` allows an IP change if the device goes offline. Mode `2` corresponds to `Static IP`.'
           enum:
             - 1
             - 2
         udp:
           type: boolean
+          description: 'With `true`, only devices supporting UDP qualify. With `false`, UDP support is not checked.'
         speed:
           type: string
           nullable: true
-        speedmode:
-          type: string
-          nullable: true
+          description: 'Speed threshold for device selection. `medium` requires 10 Mbps and `high` requires 25 Mbps.'
         fallback:
           type: string
           nullable: true
+          description: '`best` allows the closest available speed below the threshold. Requires `speed`.'
         type:
           type: string
           nullable: true
@@ -940,7 +943,7 @@ components:
     ProfileRequest:
       type: object
       description: |
-        Profile settings, as in the proxy string. Unknown fields and `null` values are dropped. Rules: `os` and `session_mode` only for `premium` and sticky; `speed` only for sticky; `type: mobile` only for `premium` with a country; parameters that are off in `features` are refused (`<name>_off`).
+        Profile settings follow the proxy string parameters. On `premium`, `os` works with Rotating and Sticky. The `session_mode` field requires `premium` and `sticky: true`. The `speed` field requires `sticky: true`. For `type: mobile`, use `premium` and specify a country. The API ignores unknown fields and `null` values and rejects parameters disabled in `features` with `<name>_off`.
       properties:
         name:
           type: string
@@ -957,6 +960,7 @@ components:
           description: Keep one IP (sticky session); default false
         ttl_secs:
           type: integer
+          description: 'Session lifetime in seconds. For example, 1800 means 30 minutes.'
         os:
           type: string
           enum:
@@ -968,22 +972,19 @@ components:
             - other
         session_mode:
           type: integer
+          description: 'Mode `1` allows another IP when the device disconnects. Mode `2` (`Static IP`) keeps the original IP until the TTL expires.'
           enum:
             - 1
             - 2
         speed:
           type: string
+          description: 'Use `medium` for at least 10 Mbps or `high` for at least 25 Mbps. Omit this field to ignore speed.'
           enum:
             - medium
             - high
-        speedmode:
-          type: string
-          enum:
-            - first
-            - window
-            - all
         fallback:
           type: string
+          description: 'With `best`, the proxy chooses the closest available speed if no device meets the threshold. For `speed: high`, it picks 17 Mbps from 12 and 17 Mbps. Without `speed`, this setting has no effect.'
           enum:
             - best
         type:
@@ -994,7 +995,7 @@ components:
           description: '`mobile`: a mobile ISP of the place (`-type-mobile`); `resi` or absent: any ISP'
         udp:
           type: boolean
-          description: The `-udp` flag (sticky session with UDP support)
+          description: 'With `true`, select only devices with UDP support. With `false`, devices with or without UDP qualify.'
         allowed_ips:
           type: array
           items:
@@ -1031,7 +1032,7 @@ components:
           type: object
           nullable: true
           description: |
-            `null`: the standard string. Otherwise `between` (separator between parameters) and `equals` (separator before a value), each one of `- _ . ~ ; , =`, and `names`, your names of the keys (`[a-z0-9_]{1,16}`): country, region, city, isp, os, sid, ttl, session_ttl, session_mode, failover_after, rotation, allow_relaxed_geo, speed, speedmode, fallback, type, plan, udp. Example: `{"between": "_", "equals": "-", "names": {"country": "c", "region": "state"}}` → `shop24_c-us_state-texas`.
+            `null`: the standard string. Otherwise `between` (separator between parameters) and `equals` (separator before a value), each one of `- _ . ~ ; , =`, and `names`, your names of the keys (`[a-z0-9_]{1,16}`): country, region, city, isp, os, sid, ttl, session_ttl, session_mode, failover_after, rotation, allow_relaxed_geo, speed, fallback, type, plan, udp. Example: `{"between": "_", "equals": "-", "names": {"country": "c", "region": "state"}}` → `shop24_c-us_state-texas`.
           properties:
             between:
               type: string
@@ -2119,14 +2120,9 @@ paths:
         - Residential Proxies
       summary: 'Order info: traffic, credentials and package parameters'
       description: |
-        The order info of the package `proxy_type`: the account owner's own total and remaining data (not a sub-user's), the credentials of the proxy string and, once the order is updated, its package parameters. This is not a profile: saved profiles are listed by `GET /user/api/proxies/profiles`. `features_new` tells whether the order already has profiles and the reseller string format. `plan`, `status`, `expires` and `features` are added once the order is updated. `unlimited` has no traffic limit; its traffic numbers may be zeros.
+        The order info of the package `proxy_type`: the account owner's own total and remaining data (not a sub-user's), the credentials of the proxy string and, once the order is updated, its package parameters. This is not a profile: saved profiles are listed by `GET /user/api/proxies/profiles`. `features_new` tells whether the order already has profiles and the reseller string format. `plan`, `status`, `expires` and `features` are added once the order is updated.
       parameters:
-        - in: query
-          name: proxy_type
-          required: true
-          description: 'Proxy type: `standart`, `premium` or `unlimited`'
-          schema:
-            type: string
+        - $ref: '#/components/parameters/ProxyType'
       responses:
         '200':
           description: Success
@@ -2161,7 +2157,6 @@ paths:
                     enum:
                       - standart
                       - premium
-                      - unlimited
                     description: Package of the order; present once the order is updated
                   status:
                     type: string
@@ -2218,12 +2213,7 @@ paths:
               - overall
               - domains
               - connections
-        - in: query
-          name: proxy_type
-          required: true
-          description: 'Proxy type: `standart`, `premium` or `unlimited`'
-          schema:
-            type: string
+        - $ref: '#/components/parameters/ProxyType'
         - in: query
           name: start
           required: false
@@ -2299,12 +2289,7 @@ paths:
               - overall
               - domains
               - connections
-        - in: query
-          name: proxy_type
-          required: true
-          description: 'Proxy type: `standart`, `premium` or `unlimited`'
-          schema:
-            type: string
+        - $ref: '#/components/parameters/ProxyType'
         - in: query
           name: start
           required: false
@@ -2356,12 +2341,7 @@ paths:
         - Residential Proxies
       summary: Sub-user list
       parameters:
-        - in: query
-          name: proxy_type
-          required: true
-          description: 'Proxy type: `standart`, `premium` or `unlimited`'
-          schema:
-            type: string
+        - $ref: '#/components/parameters/ProxyType'
         - in: query
           name: offset
           required: false
@@ -2440,12 +2420,7 @@ paths:
           required: true
           schema:
             type: string
-        - in: query
-          name: proxy_type
-          required: true
-          description: 'Proxy type: `standart`, `premium` or `unlimited`'
-          schema:
-            type: string
+        - $ref: '#/components/parameters/ProxyType'
       responses:
         '200':
           description: Success
@@ -2549,12 +2524,7 @@ paths:
           required: true
           schema:
             type: string
-        - in: query
-          name: proxy_type
-          required: true
-          description: 'Proxy type: `standart`, `premium` or `unlimited`'
-          schema:
-            type: string
+        - $ref: '#/components/parameters/ProxyType'
       requestBody:
         required: true
         content:
@@ -2594,12 +2564,7 @@ paths:
         The quota is a virtual cap on top of the account's shared traffic pool: assigning it does not debit the pool; traffic is consumed only when the sub-user actually uses the proxy.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
-        - in: query
-          name: proxy_type
-          required: true
-          description: 'Proxy type: `standart`, `premium` or `unlimited`'
-          schema:
-            type: string
+        - $ref: '#/components/parameters/ProxyType'
       requestBody:
         required: true
         content:
@@ -2697,12 +2662,7 @@ paths:
           required: true
           schema:
             type: string
-        - in: query
-          name: proxy_type
-          required: true
-          description: 'Proxy type: `standart`, `premium` or `unlimited`'
-          schema:
-            type: string
+        - $ref: '#/components/parameters/ProxyType'
       requestBody:
         required: true
         content:
@@ -2775,12 +2735,7 @@ paths:
           required: true
           schema:
             type: string
-        - in: query
-          name: proxy_type
-          required: true
-          description: 'Proxy type: `standart`, `premium` or `unlimited`'
-          schema:
-            type: string
+        - $ref: '#/components/parameters/ProxyType'
       requestBody:
         required: true
         content:
@@ -2852,12 +2807,7 @@ paths:
           required: true
           schema:
             type: string
-        - in: query
-          name: proxy_type
-          required: true
-          description: 'Proxy type: `standart`, `premium` or `unlimited`'
-          schema:
-            type: string
+        - $ref: '#/components/parameters/ProxyType'
       responses:
         '200':
           description: Success
@@ -2902,12 +2852,7 @@ paths:
         Reseller accounts get the device numbers of every entry (`devices`, see `PlaceDevices`) and can filter by them with `min_count` / `max_count`. After the order update, entries can carry more fields, and `type` narrows the list to mobile or residential ISPs.
         After the order update, the lists leave out places that have no available devices at the moment; resellers can pass `min_count=0` to get every place.
       parameters:
-        - in: query
-          name: proxy_type
-          required: true
-          description: 'Proxy type: `standart`, `premium` or `unlimited`'
-          schema:
-            type: string
+        - $ref: '#/components/parameters/ProxyType'
         - in: query
           name: min_count
           required: false
@@ -2966,12 +2911,7 @@ paths:
         Reseller accounts get the device numbers of every entry (`devices`, see `PlaceDevices`) and can filter by them with `min_count` / `max_count`. After the order update, entries can carry more fields, and `type` narrows the list to mobile or residential ISPs.
         After the order update, the lists leave out places that have no available devices at the moment; resellers can pass `min_count=0` to get every place.
       parameters:
-        - in: query
-          name: proxy_type
-          required: true
-          description: 'Proxy type: `standart`, `premium` or `unlimited`'
-          schema:
-            type: string
+        - $ref: '#/components/parameters/ProxyType'
         - in: query
           name: country_code
           required: true
@@ -3036,12 +2976,7 @@ paths:
         Reseller accounts get the device numbers of every entry (`devices`, see `PlaceDevices`) and can filter by them with `min_count` / `max_count`. After the order update, entries can carry more fields, and `type` narrows the list to mobile or residential ISPs.
         After the order update, the lists leave out places that have no available devices at the moment; resellers can pass `min_count=0` to get every place.
       parameters:
-        - in: query
-          name: proxy_type
-          required: true
-          description: 'Proxy type: `standart`, `premium` or `unlimited`'
-          schema:
-            type: string
+        - $ref: '#/components/parameters/ProxyType'
         - in: query
           name: country_code
           required: true
@@ -3121,13 +3056,12 @@ paths:
         - in: query
           name: proxy_type
           required: true
-          description: Package of your order (`standart`, `premium`, `unlimited`); until the order update, only `premium`
+          description: 'Order plan (`standart` or `premium`). Before the order upgrade, only `premium` is supported.'
           schema:
             type: string
             enum:
               - standart
               - premium
-              - unlimited
         - in: query
           name: country_code
           required: true
@@ -3358,7 +3292,7 @@ paths:
                   - count
                   - profiles
         '400':
-          description: '`Profiles exist only for traffic packages` (`unlimited`), or plain-text 400: no active order of `proxy_type`'
+          description: '`Profiles exist only for traffic packages` or a message indicating there is no active order for the selected plan'
           content:
             application/json:
               schema:
@@ -3425,6 +3359,9 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotUpdated'
+        '409':
+          description: |
+            If the response includes `idempotency_state`, check the operation associated with the same `Idempotency-Key`. If `allowed_ips` overlaps another profile’s list on this port, remove the conflicting address or subnet, or create a new profile.
         '500':
           $ref: '#/components/responses/ServerError'
         '502':

@@ -19,6 +19,7 @@ Step-by-step purchase and payment guide: [Purchasing residential proxies](../../
 | Max connections          | 35,000                         |
 | Max speed per order      | Not limited                    |
 | [UDP support](../about-udp/) | Available (except in the USA; [port restrictions apply](../restrictions.md)) |
+| [Speed filter](how-to-use-residential-proxies.md) | Medium starts at 10 Mbps and High at 25 Mbps. `Fallback → Best` allows a lower speed. |
 | [Device OS filtering](../p0f-spoofing.md) | Not available |
 | Billing                  | Per gigabyte (Pay as you go)   |
 | Price                    | **$2 / GB**                    |

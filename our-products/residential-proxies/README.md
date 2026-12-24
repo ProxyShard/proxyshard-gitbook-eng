@@ -13,7 +13,7 @@ Unused traffic does not expire at the end of the month. It remains on the order 
 {% endhint %}
 
 {% hint style="warning" %}
-Addresses are issued on real home IPs. A session can change at any moment if the device in the pool leaves the traffic-sharing network. If you need a **static IP**, see [Datacenter](../datacenter-proxies.md) or [ISP proxies](../isp-proxies.md).
+If a device goes offline, a `Sticky` session can move to another IP. On Premium, `Static IP` keeps the same IP, but the connection may be unavailable. For one address throughout the rental period, see [datacenter proxies](../datacenter-proxies.md) or [ISP proxies](../isp-proxies.md).
 {% endhint %}
 
 {% embed url="https://dashboard.shardx.com/en/residential-main" %}
@@ -29,6 +29,9 @@ Step-by-step purchase and payment guide: [Purchasing residential proxies](../../
 | Max speed            | Not limited                          | 75 Mbps                                     | Not limited                       |
 | [UDP support](../about-udp/) | Available (except in the USA; [port restrictions apply](../restrictions.md)) | Available (except in the USA; [port restrictions apply](../restrictions.md)) | Available ([except in certain cities and on macOS/iOS devices](../restrictions.md)) |
 | [Device OS filtering](../p0f-spoofing.md) | Not available | Not available | Available |
+| [Speed and Fallback](how-to-use-residential-proxies.md) | Available | Not available | Available |
+| [ISP and ISP type](how-to-use-residential-proxies.md) | Not available | Not available | Available |
+| [Session modes](how-to-use-residential-proxies.md) | Sticky, Rotating | Sticky, Rotating | Sticky, Rotating, Static IP |
 | Unlimited plan       | Not available                        | Available                                   | Not available                     |
 | Billing              | Per GB (Pay as you go)               | Day / Week / Half-month / Month             | Per GB (Pay as you go)            |
 | Price                | **$2 / GB**                          | **$30** / day · **$199** / week · **$399** / half-month · **$699** / month | **$3 / GB** |
@@ -69,7 +72,7 @@ Payment and adding traffic are covered in [Purchasing residential proxies](../..
 
 ## Proxy configuration
 
-For a basic connection, select `Country` and click `Generate proxy`. Use the other fields only when you need more precise targeting or session control.
+For a basic connection, select `Country` and click `Generate proxy`. See [Sessions and filters](how-to-use-residential-proxies.md) for ISP selection, session modes, `Speed`, `Fallback`, and the `UDP` toggle.
 
 <figure>
   <picture>
@@ -81,16 +84,20 @@ For a basic connection, select `Country` and click `Generate proxy`. Use the oth
 1. `Country` selects the country.
 2. `Region` selects a region within the country.
 3. `City` selects the city.
-4. `ISP` filters addresses by provider. This field is available only for [Premium Residential](premium-residential.md).
-5. `Session` controls rotation. `Sticky` keeps one IP for the configured `TTL`, while `Rotate` changes the IP on every request.
+4. On [Premium Residential](premium-residential.md), choose the provider under `ISP` and the network type under `ISP type`. You can skip the region and city.
+5. Under `Session`, select `Sticky` to keep one IP for a session or `Rotating` to allow a different IP on each new connection. On Premium, `Static IP` keeps the same IP even if the device disconnects.
 6. `Protocol` selects `HTTP` or `SOCKS5`.
 7. `Relay` changes the connection server. Use it only if you have connection issues.
-8. `TTL` sets the IP lifetime for a `Sticky` session. The minimum value is 60 seconds.
+8. `TTL` sets the session lifetime. In the dashboard, `0` means 24 hours. You can enter 60 to 86,400 seconds. For 30 minutes, enter `1800`.
 9. `Device OS` filters the [Premium Residential](premium-residential.md) pool by the operating system of the device.
 10. `Amount` sets the number of connection strings generated at once.
-11. `Session mode` controls Premium Residential sessions. `Default(after 5sec)` switches sessions if a device does not respond for more than five seconds. `Static` waits for the same device to return for the configured `TTL`.
+11. Turn on `UDP` to select only devices with UDP support in any session mode. When it's off, the proxy skips this check.
 12. `Generate proxy` creates connection strings with the selected settings.
 13. `Proxy List` displays the generated strings. Use `Format` to change their format and `Copy all` to copy the complete list.
+
+On Standard and Premium, set `Speed` to `Medium` for at least 10 Mbps or `High` for at least 25 Mbps. The default `Fallback` setting is `Best`. If no device meets the threshold, the proxy picks the closest available speed. If a lower speed is unacceptable, choose `Fallback → Off`. The connection will fail if no device meets the threshold.
+
+If speed doesn't matter, leave `Speed → Off`. The `Fallback` setting then has no effect.
 
 `Presets` stores reusable sets of settings. Configure the fields, click `Save preset`, and select the saved preset the next time you generate proxies.
 
@@ -99,14 +106,14 @@ Combining `Device OS` with city and provider targeting can reduce the available 
 {% endhint %}
 
 {% hint style="warning" %}
-With a non-default `Session mode`, a connection string may stop responding when the selected device leaves the network. Generate a new string with `Generate proxy` if this happens.
+If a `Static IP` device goes offline, wait for it to reconnect within the `TTL`. If a different IP is acceptable, create a new session.
 {% endhint %}
 
 {% hint style="danger" %}
-`Regenerate password` changes the order password and immediately invalidates every previously generated string. Use it only if the credentials may have been exposed. To track traffic by user, use the `Users` tab.
+`Regenerate password` changes the order password. Update it in your apps. The old password will no longer work for new connections. [Sub-users](users.md) keep their own passwords.
 {% endhint %}
 
-`Proxy List` is a dynamic field, not storage. Previously generated strings remain valid because the selected parameters are encoded in `Username`. Use `Presets` to save the settings themselves.
+Each generation replaces the contents of `Proxy List`. Previously copied strings remain usable as long as their credentials are valid.
 
 ## Connection string format
 
@@ -118,10 +125,15 @@ host:port:username:password
 
 * `host` specifies the connection server, for example `relay-eu.shardx.com`.
 * `port` connects to that server and does not determine the final IP by itself.
-* `username` contains the targeting parameters and the `sid` session identifier.
+* `username` includes the login and selected parameters. For Sticky sessions, it includes the session ID `sid`.
 * `password` is used for authentication.
 
-You can add the complete string to a browser, application, or another client. Step-by-step examples are available in the [setup guides](../../setup-guides/getting-started.md).
+To change the city or session length manually, see [connection string examples](connection-string.md). Add the string to your [browser or app](../../setup-guides/getting-started.md).
+
+## Profiles and users
+
+* Use [Profiles](profiles.md) to save location and session settings, allow passwordless IP access, limit traffic, and get an IP rotation link.
+* Use [Users](users.md) to issue separate credentials to a colleague, set a traffic limit, and track usage.
 
 ## Statistics
 
@@ -136,7 +148,7 @@ You can add the complete string to a browser, application, or another client. St
 2. Select the period for `Traffic Statistics`.
 3. Select the period for `Requests Statistics` separately.
 
-New data may take 10-20 minutes to appear. Statistics are retained for one month.
+Data can take 10–20 minutes to appear and is kept for one month. Use the [statistics API](../../proxyshard-api/residential/statistics.md) to check usage by domain, individual user statistics, and open connections.
 
 ## Suitable use cases
 
