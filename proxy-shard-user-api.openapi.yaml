@@ -3380,7 +3380,7 @@ paths:
         - Residential Proxies
       summary: Create or change a profile
       description: |
-        Creates the profile with your UUID or brings it in line with the body. Repeating the same body changes nothing, so a retry is safe. An IP profile's port may change only when its new address list overlaps another one on the port. Changes apply to new connections; changing `allowed_ips` or settings does not touch other profiles.
+        Creates the profile with your UUID or brings it in line with the body. Repeating the same body changes nothing, so a retry is safe. A profile's port never changes. If the new address list overlaps another profile's list on this port, the request is rejected with 409: remove that address or create a new profile. Changes apply to new connections and do not affect other profiles.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
         - in: path
