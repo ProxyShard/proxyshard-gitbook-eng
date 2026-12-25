@@ -33,15 +33,13 @@ tags:
     description: |
       The residential proxy API supports Standard and Premium. Set `proxy_type` to `standart` or `premium`. If there is no active order for the selected plan, the API returns 400 with an error message.
 
-      **Order update.** New capabilities (profiles, IP-rotation links, the reseller string format, the extra proxy-string parameters below and the extra fields marked in this reference) become available after the update of your order's package. The update does not break existing integrations: paths, parameters and fields stay the same and keep their meaning; new fields are only added. The order info (`GET /user/api/proxies/profile`) shows whether the order already has the new capabilities: `plan` is present once the order is updated, and `features_new` tells whether profiles and the reseller string format are enabled for it.
-
       **Order info and profiles.** `GET /user/api/proxies/profile` is the order info of the package: traffic, the proxy password and login, and the package parameters (`features`). Profiles (`/user/api/proxies/profiles`) are saved proxy-string settings of the order, each with a login or IP port of its own.
 
-      **Proxy string (after the update).** Host and ports are those of your order (HTTP `8080`, SOCKS5 `1080`). The password is `proxy_password` of the order info (`GET /user/api/proxies/profile`) or of a sub-user. The username is your login (`proxy_username`, or `username` of a sub-user) optionally followed by `-key-value` pairs, for example `mylogin-country-us-region-texas-city-dallas-sid-ab12cd34-ttl-1800`:
+      **Proxy connection string.** Use the host and ports shown in your order (HTTP `8080`, SOCKS5 `1080`). For your own account, use `proxy_username` and `proxy_password` from `GET /user/api/proxies/profile`. For a sub-user, use their `username` and password. You can append `-key-value` pairs to the username, as in `mylogin-country-us-region-texas-city-dallas-sid-ab12cd34-ttl-1800`.
       * `country` (ISO code or `any`), `region`, `city`, `isp`, `asn`: codes from the location endpoints (`/user/api/proxies/countries`, `regions`, `cities`, `isps`); a hyphen inside a value is not possible;
       * `sid` identifies a Sticky session. It must match `[A-Za-z0-9_]{1,64}` and is case-sensitive. Without `sid`, each new connection may use a different IP.
       * `ttl` sets a session lifetime of 60 to 86,400 seconds. Use seconds (`-ttl-1800`) or `XhYmZs` notation (`-ttl-30m`). In the dashboard, `TTL = 0` means 24 hours.
-      * On Premium, the default `-session_mode-1` allows the IP to change if the device goes offline. With `Static IP` (`-session_mode-2`), the session keeps the original IP. You may be unable to connect until the device returns or the session ends.
+      * For `Sticky`, the dashboard includes `sid` in the username and omits `session_mode`. The IP may change if the device goes offline. For `Static IP` on Premium, the username includes both `sid` and `-session_mode-2`. If the device goes offline, the proxy waits for it to return until the `TTL` expires. You cannot connect through this session while the device is offline.
       * On Premium, `os` selects the device OS (`windows`, `macos`, `linux`, `android`, `ios`). To use a mobile ISP, set the country and add `-type-mobile`. You can choose an ISP or network type without a region or city.
       * `-speed-medium` sets a 10 Mbps threshold and `-speed-high` sets 25 Mbps. The speed filter works with Sticky on Standard and Premium. Omit `speed` to ignore speed when selecting a device.
       * `-fallback-best` allows the closest available speed if no matching device reaches the threshold. The dashboard defaults to `Best`. For a strict threshold (`Fallback → Off`), use `-speed-medium` or `-speed-high` without `-fallback-best`. The connection then fails if no device qualifies. Without `speed`, `fallback` has no effect.
@@ -164,7 +162,7 @@ components:
             $ref: '#/components/schemas/ApiError'
     NotUpdated:
       description: |
-        Available after the order update: the order does not have profiles and the reseller string format yet (`features_new` of the order info `GET /user/api/proxies/profile` is false). Messages: `Profiles are available after the order update` / `Available after the order update`
+        If this operation is unavailable for an order, check `features_new` in `GET /user/api/proxies/profile`. Possible server messages include `Profiles are available after the order update` and `Available after the order update`.
       content:
         application/json:
           schema:
@@ -568,7 +566,7 @@ components:
         * `domains`: `results` are hostnames `{hostname, data, requests}`, sorted by `data` descending; there is no `count`;
         * `connections`: `results` are open connections `{user_id, package_id, server_ip, connections}` right now; there is no period (`timezone`, `start`, `end`).
 
-        After the order update, buckets and hostnames may carry more numbers (for example `completed`, `errors`), and `connections` adds the total `connections`.
+        Results for each time interval or hostname may include additional metrics such as `completed` and `errors`. For `connections`, the response also includes the total number of connections in the `connections` field.
       properties:
         count:
           type: integer
@@ -654,7 +652,7 @@ components:
     PlaceDevices:
       type: object
       description: |
-        Device numbers of a place. Shown to reseller accounts (after the order update, for any package; to every account once they are opened for everyone); absent otherwise and in parent places.
+        Number of devices in the location. Resellers can see this field on both plans. The API omits it for parent locations.
       properties:
         devices:
           type: integer
@@ -774,7 +772,7 @@ components:
                 - resi
                 - mobile
                 - both
-              description: ISP type, after the order update (`mobile` and `both` are picked by `-type-mobile`)
+              description: "ISP type. The `-type-mobile` filter matches providers marked `mobile` or `both`."
             country:
               $ref: '#/components/schemas/PlaceRef'
             region:
@@ -807,7 +805,7 @@ components:
       type: object
       nullable: true
       description: |
-        After an order upgrade, `GET /user/api/proxies/profile` returns plan capabilities in `features`. Set connection options in the username or profile. Unsupported parameters are ignored in usernames and return `<name>_off` when saving a profile. Sticky, rotation, country, region, city, and `-udp` are always available. A value of `null` means plan details are not yet known.
+        The `features` field in the response to `GET /user/api/proxies/profile` lists the features your plan supports. Set connection options in the username or profile. If the plan does not support a parameter, the proxy ignores it in the username. If you try to save it in a profile, the API returns `<name>_off`. Sticky sessions, rotation, country, region, city, and `-udp` are always available. A value of `null` means plan details are not yet available.
       properties:
         speed:
           type: boolean
@@ -825,7 +823,7 @@ components:
     Profile:
       type: object
       description: |
-        A profile of the order (`standart` and `premium` packages, after the order update): saved proxy-string parameters with its own login or its own IP port and an optional traffic limit of its own. Traffic of a profile is taken from the order (and from the profile's limit, when it has one).
+        A profile stores connection settings for a Standard (`standart`) or Premium (`premium`) order. Connect with the profile username or use a dedicated port with IP authentication. Profiles share the order’s traffic and can have individual limits.
       properties:
         profile:
           type: string
@@ -1012,7 +1010,7 @@ components:
     LoginFormat:
       type: object
       description: |
-        The reseller's proxy-string format (after the order update). It applies to the reseller and all their sub-users; the string always starts with the login.
+        The proxy string format applies to the reseller and all their sub-users. Each string starts with the username.
       properties:
         success:
           type: boolean
@@ -1218,7 +1216,7 @@ paths:
                         type: string
                       signature:
                         type: string
-                        description: OS identifier to spoof.
+                        description: "ID of the operating system the proxy uses as a reference for its network fingerprint."
                         enum:
                           - ios
                           - macos
@@ -2192,7 +2190,7 @@ paths:
         - Residential Proxies
       summary: 'Order info: traffic, credentials and package parameters'
       description: |
-        The order info of the package `proxy_type`: the account owner's own total and remaining data (not a sub-user's), the credentials of the proxy string and, once the order is updated, its package parameters. This is not a profile: saved profiles are listed by `GET /user/api/proxies/profiles`. `features_new` tells whether the order already has profiles and the reseller string format. `plan`, `status`, `expires` and `features` are added once the order is updated.
+        Returns details for the selected `proxy_type`, including the plan, order status, expiration date, connection settings, and the account owner’s total and remaining traffic. Use `GET /user/api/proxies/profiles` to list saved profiles.
       parameters:
         - $ref: '#/components/parameters/ProxyType'
       responses:
@@ -2229,16 +2227,16 @@ paths:
                     enum:
                       - standart
                       - premium
-                    description: Package of the order; present once the order is updated
+                    description: "Plan for this order"
                   status:
                     type: string
                     nullable: true
-                    description: The order's status (`active`, …); present once the order is updated
+                    description: "Order status, such as `active`"
                   expires:
                     type: string
                     format: date-time
                     nullable: true
-                    description: End of the order; `null` means no end date; present once the order is updated
+                    description: "Order expiration date and time. A value of `null` means there is no expiration date."
                   features:
                     $ref: '#/components/schemas/PackageFeatures'
                 required:
@@ -2271,7 +2269,11 @@ paths:
 
         By default only the account's own traffic is counted. Pass `include_sub_users=true` to add every sub-user of the account.
 
-        After the order update, the period is counted in whole days (UTC; `timezone` is accepted and ignored): `start` and `end` take the same formats, a date-time is cut to its day, and an `end` at exactly `00:00` does not count that day; without `end` the period ends today, without `start` it covers 7 days up to `end`. `requests` is available for periods of up to 31 days: a longer `overall` period gives daily traffic with `requests: 0`; `domains` takes a period of up to 31 days. `limit` (1-1024) and `offset` page `overall` and `domains`: without `limit`, `overall` returns the whole period and `domains` up to 1024 hostnames.
+        The API counts whole days in UTC and ignores `timezone`. Both `start` and `end` accept the same formats. Only the date is used, except that an `end` time of exactly `00:00` excludes that day. If you omit `end`, the period ends today. If you omit `start`, the period covers the seven days up to `end`.
+
+        Request counts (`requests`) are available for periods of up to 31 days. For longer periods, `overall` returns daily traffic with `requests: 0`. The maximum period for `domains` is 31 days.
+
+        Use `limit` (1–1024) and `offset` to paginate `overall` and `domains`. If you omit `limit`, `overall` returns the full period and `domains` returns up to 1024 hostnames.
 
         `next` and `previous` are links to the neighbouring pages (`null` at the ends).
       parameters:
@@ -2454,10 +2456,10 @@ paths:
                           type: string
                         username:
                           type: string
-                          description: The sub-user's login, the start of its proxy string; present once the order is updated
+                          description: "Sub-user’s username. Their proxy string starts with this value."
                         is_active:
                           type: boolean
-                          description: The sub-user is enabled; present once the order is updated
+                          description: "Whether the sub-user is enabled"
                         proxy_password:
                           type: string
                         data:
@@ -2515,10 +2517,10 @@ paths:
                           type: string
                         username:
                           type: string
-                          description: The sub-user's login, the start of its proxy string; present once the order is updated
+                          description: "Sub-user’s username. Their proxy string starts with this value."
                         is_active:
                           type: boolean
-                          description: The sub-user is enabled; present once the order is updated
+                          description: "Whether the sub-user is enabled"
                         proxy_password:
                           type: string
                         data:
@@ -2680,10 +2682,10 @@ paths:
                           type: string
                         username:
                           type: string
-                          description: The sub-user's login, the start of its proxy string; present once the order is updated
+                          description: "Sub-user’s username. Their proxy string starts with this value."
                         is_active:
                           type: boolean
-                          description: The sub-user is enabled; present once the order is updated
+                          description: "Whether the sub-user is enabled"
                         proxy_password:
                           type: string
                         data:
@@ -2921,28 +2923,28 @@ paths:
       summary: Country list
       description: |
         The whole list comes in one response: there is no pagination. Paging parameters (`page`, `page_size`, `limit`, `offset`) are accepted for compatibility and ignored.
-        Reseller accounts get the device numbers of every entry (`devices`, see `PlaceDevices`) and can filter by them with `min_count` / `max_count`. After the order update, entries can carry more fields, and `type` narrows the list to mobile or residential ISPs.
-        After the order update, the lists leave out places that have no available devices at the moment; resellers can pass `min_count=0` to get every place.
+        For reseller accounts, each entry includes a device count (`devices`, see `PlaceDevices`). Use `min_count` and `max_count` to filter by the number of available devices. Use `type` to filter by mobile or residential ISP.
+        By default, the API omits locations with no available devices. Resellers can pass `min_count=0` to include all locations.
       parameters:
         - $ref: '#/components/parameters/ProxyType'
         - in: query
           name: min_count
           required: false
-          description: Reseller accounts only. Keep entries with at least this many available devices (`devices`), inclusive. Digits only. `0` returns every entry, including places with no available devices. Other accounts get 403; before the order update, only the `premium` package (400 otherwise).
+          description: "Resellers only. Minimum number of available devices (`devices`), inclusive. Enter digits only. Set this to `0` to include locations with no available devices. For other accounts, the API returns HTTP 403."
           schema:
             type: integer
             minimum: 0
         - in: query
           name: max_count
           required: false
-          description: Reseller accounts only. Keep entries with at most this many available devices (`devices`), inclusive. Must not be less than `min_count`.
+          description: "Resellers only. Maximum number of available devices (`devices`), inclusive. This value must be greater than or equal to `min_count`."
           schema:
             type: integer
             minimum: 0
         - in: query
           name: type
           required: false
-          description: '`mobile`: places with mobile ISPs (ISPs of type `mobile` or `both`); `resi`: residential. Available after the order update (400 until then).'
+          description: "Use `mobile` for locations with mobile service (ISP type `mobile` or `both`) or `resi` for locations with residential service."
           schema:
             type: string
             enum:
@@ -2980,8 +2982,8 @@ paths:
       summary: Region list
       description: |
         The whole list comes in one response: there is no pagination. Paging parameters (`page`, `page_size`, `limit`, `offset`) are accepted for compatibility and ignored.
-        Reseller accounts get the device numbers of every entry (`devices`, see `PlaceDevices`) and can filter by them with `min_count` / `max_count`. After the order update, entries can carry more fields, and `type` narrows the list to mobile or residential ISPs.
-        After the order update, the lists leave out places that have no available devices at the moment; resellers can pass `min_count=0` to get every place.
+        For reseller accounts, each entry includes a device count (`devices`, see `PlaceDevices`). Use `min_count` and `max_count` to filter by the number of available devices. Use `type` to filter by mobile or residential ISP.
+        By default, the API omits locations with no available devices. Resellers can pass `min_count=0` to include all locations.
       parameters:
         - $ref: '#/components/parameters/ProxyType'
         - in: query
@@ -2993,21 +2995,21 @@ paths:
         - in: query
           name: min_count
           required: false
-          description: Reseller accounts only. Keep entries with at least this many available devices (`devices`), inclusive. Digits only. `0` returns every entry, including places with no available devices. Other accounts get 403; before the order update, only the `premium` package (400 otherwise).
+          description: "Resellers only. Minimum number of available devices (`devices`), inclusive. Enter digits only. Set this to `0` to include locations with no available devices. For other accounts, the API returns HTTP 403."
           schema:
             type: integer
             minimum: 0
         - in: query
           name: max_count
           required: false
-          description: Reseller accounts only. Keep entries with at most this many available devices (`devices`), inclusive. Must not be less than `min_count`.
+          description: "Resellers only. Maximum number of available devices (`devices`), inclusive. This value must be greater than or equal to `min_count`."
           schema:
             type: integer
             minimum: 0
         - in: query
           name: type
           required: false
-          description: '`mobile`: places with mobile ISPs (ISPs of type `mobile` or `both`); `resi`: residential. Available after the order update (400 until then).'
+          description: "Use `mobile` for locations with mobile service (ISP type `mobile` or `both`) or `resi` for locations with residential service."
           schema:
             type: string
             enum:
@@ -3045,8 +3047,8 @@ paths:
       summary: City list
       description: |
         The whole list comes in one response: there is no pagination. Paging parameters (`page`, `page_size`, `limit`, `offset`) are accepted for compatibility and ignored.
-        Reseller accounts get the device numbers of every entry (`devices`, see `PlaceDevices`) and can filter by them with `min_count` / `max_count`. After the order update, entries can carry more fields, and `type` narrows the list to mobile or residential ISPs.
-        After the order update, the lists leave out places that have no available devices at the moment; resellers can pass `min_count=0` to get every place.
+        For reseller accounts, each entry includes a device count (`devices`, see `PlaceDevices`). Use `min_count` and `max_count` to filter by the number of available devices. Use `type` to filter by mobile or residential ISP.
+        By default, the API omits locations with no available devices. Resellers can pass `min_count=0` to include all locations.
       parameters:
         - $ref: '#/components/parameters/ProxyType'
         - in: query
@@ -3064,21 +3066,21 @@ paths:
         - in: query
           name: min_count
           required: false
-          description: Reseller accounts only. Keep entries with at least this many available devices (`devices`), inclusive. Digits only. `0` returns every entry, including places with no available devices. Other accounts get 403; before the order update, only the `premium` package (400 otherwise).
+          description: "Resellers only. Minimum number of available devices (`devices`), inclusive. Enter digits only. Set this to `0` to include locations with no available devices. For other accounts, the API returns HTTP 403."
           schema:
             type: integer
             minimum: 0
         - in: query
           name: max_count
           required: false
-          description: Reseller accounts only. Keep entries with at most this many available devices (`devices`), inclusive. Must not be less than `min_count`.
+          description: "Resellers only. Maximum number of available devices (`devices`), inclusive. This value must be greater than or equal to `min_count`."
           schema:
             type: integer
             minimum: 0
         - in: query
           name: type
           required: false
-          description: '`mobile`: places with mobile ISPs (ISPs of type `mobile` or `both`); `resi`: residential. Available after the order update (400 until then).'
+          description: "Use `mobile` for locations with mobile service (ISP type `mobile` or `both`) or `resi` for locations with residential service."
           schema:
             type: string
             enum:
@@ -3120,15 +3122,15 @@ paths:
         * ISPs of a region: add `region_code`;
         * ISPs of a city: add `city_code` together with `region_code`. A city code is unique only within its region (the same code can name cities in several regions of a country), so a city is always named with its region.
 
-        Until the order update, ISPs are served for the `premium` package with `country_code`, `region_code` and `city_code` all given; after it, for every package and at each of the three levels above. A city may have no ISPs listed: an empty `results` with `count: 0` is a normal answer.
+        Both plans support ISP lookups by country, region, or city. If no ISPs are available in a city, the response contains an empty `results` array and `count: 0`.
         The whole list comes in one response: there is no pagination. Paging parameters (`page`, `page_size`, `limit`, `offset`) are accepted for compatibility and ignored.
-        Reseller accounts get the device numbers of every entry (`devices`, see `PlaceDevices`) and can filter by them with `min_count` / `max_count`. After the order update, entries can carry more fields, and `type` narrows the list to mobile or residential ISPs.
-        After the order update, the lists leave out places that have no available devices at the moment; resellers can pass `min_count=0` to get every place.
+        For reseller accounts, each entry includes a device count (`devices`, see `PlaceDevices`). Use `min_count` and `max_count` to filter by the number of available devices. Use `type` to filter by mobile or residential ISP.
+        By default, the API omits locations with no available devices. Resellers can pass `min_count=0` to include all locations.
       parameters:
         - in: query
           name: proxy_type
           required: true
-          description: 'Order plan (`standart` or `premium`). Before the order upgrade, only `premium` is supported.'
+          description: 'Order plan (`standart` or `premium`).'
           schema:
             type: string
             enum:
@@ -3143,33 +3145,33 @@ paths:
         - in: query
           name: region_code
           required: false
-          description: 'Region code (state/province code): ISPs of this region; needed with `city_code`. Until the order update, always needed'
+          description: "Region code (state or province). Filters ISPs by region. Required if you specify `city_code`."
           schema:
             type: string
         - in: query
           name: city_code
           required: false
-          description: 'City code from `GET /user/api/proxies/cities`: ISPs of this city; needs `region_code` (city codes are unique within a region). Until the order update, always needed'
+          description: "City code from `GET /user/api/proxies/cities`. Filters ISPs by city. Include `region_code` because city codes are unique only within a region."
           schema:
             type: string
         - in: query
           name: min_count
           required: false
-          description: Reseller accounts only. Keep entries with at least this many available devices (`devices`), inclusive. Digits only. `0` returns every entry, including places with no available devices. Other accounts get 403; before the order update, only the `premium` package (400 otherwise).
+          description: "Resellers only. Minimum number of available devices (`devices`), inclusive. Enter digits only. Set this to `0` to include locations with no available devices. For other accounts, the API returns HTTP 403."
           schema:
             type: integer
             minimum: 0
         - in: query
           name: max_count
           required: false
-          description: Reseller accounts only. Keep entries with at most this many available devices (`devices`), inclusive. Must not be less than `min_count`.
+          description: "Resellers only. Maximum number of available devices (`devices`), inclusive. This value must be greater than or equal to `min_count`."
           schema:
             type: integer
             minimum: 0
         - in: query
           name: type
           required: false
-          description: '`mobile`: places with mobile ISPs (ISPs of type `mobile` or `both`); `resi`: residential. Available after the order update (400 until then).'
+          description: "Use `mobile` for locations with mobile service (ISP type `mobile` or `both`) or `resi` for locations with residential service."
           schema:
             type: string
             enum:
@@ -3255,7 +3257,7 @@ paths:
         - Residential Proxies
       summary: Reseller proxy-string format
       description: |
-        The proxy-string format of a reseller account (after the order update): separators, names of the keys and whether `plan-…` and the standard string are still accepted. It applies to the reseller and every sub-user. If this is not a reseller account, or the order does not have the string format yet (`features_new` is false), the answer is `{"success": true, "available": false}`.
+        Returns the separators and key names used in the reseller’s proxy string format. The response also shows whether the service still accepts `plan-…` strings and the standard format. The settings apply to the reseller and all their sub-users. The API returns `{"success": true, "available": false}` if the account is not a reseller account or the order does not support custom formatting (`features_new` is `false`).
       parameters:
         - $ref: '#/components/parameters/ProxyType'
       responses:
@@ -3340,7 +3342,7 @@ paths:
         - Residential Proxies
       summary: List profiles
       description: |
-        Profiles of your order (`standart` and `premium`, after the order update: when `features_new` of the order info `GET /user/api/proxies/profile` is true). A profile keeps proxy-string parameters under a login of its own (`rp_…` with the order's password) or on an IP port for listed client addresses, with an optional traffic limit of its own.
+        Lists profiles for your Standard (`standart`) or Premium (`premium`) order. To connect, use the profile username `rp_…` and the order password, or use the profile port with IP authentication. Each profile can have its own traffic limit.
       parameters:
         - $ref: '#/components/parameters/ProxyType'
       responses:

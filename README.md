@@ -12,7 +12,7 @@ icon: hand-wave
   </picture>
 </figure>
 
-Here you will find everything you need to work with ShardX (formerly ProxyShard) proxies: product descriptions, setup instructions, answers to frequently asked questions, and API documentation.
+This guide covers ShardX proxy plans, setup instructions, frequently asked questions, and the API reference.
 
 {% hint style="info" %}
 **English version:** [docs.shardx.com/eng](https://docs.shardx.com/eng/)

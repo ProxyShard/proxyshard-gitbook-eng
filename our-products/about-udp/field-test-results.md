@@ -1,17 +1,18 @@
 ---
-description: "Results of practical UDP, QUIC, and WebRTC proxy tests across different browsers and network configurations."
+description: "Results of sign-up and sign-in tests across several platforms in Vision, using proxies with and without UDP support."
 icon: island-tropical
 ---
 
 # Results of our field tests
 
-We enabled <mark style="color:purple;">**UDP**</mark> in all [<mark style="color:purple;">**Datacenter**</mark>](../datacenter-proxies.md) proxy locations and tested the setup in the [Vision](../../setup-guides/antidetect-browsers/vision-browser.md) browser. We obtained the following results:
+We tested sign-up and sign-in on several platforms in [Vision](../../setup-guides/antidetect-browsers/vision-browser.md) using [ShardX Datacenter proxies](../datacenter-proxies.md) with UDP support. In one test run, we registered 15 accounts in a row without errors.
 
-* Google: 15 accounts were created in a row without errors or phone number verification.
-* Discord: registration and joining servers with enhanced bot checks succeeded, including servers that normally block ISP proxies.
-* Twitter: the 10-image CAPTCHA was accepted, and repeat verification completed without problems.
-* Facebook, Instagram, and Facebook Ads: registration completed without issues or a CAPTCHA.
+| Platform | What we observed |
+| --- | --- |
+| Discord | We signed up and joined servers with additional member verification. |
+| X (Twitter) | We completed the image challenge and the follow-up verification. |
+| Facebook, Instagram, and Facebook Ads | Registration completed without errors. |
 
-For comparison, the same actions through ISP proxies without **UDP** resulted in errors or required SMS verification.
+When we repeated these tasks using ISP proxies without UDP, we encountered errors or requests for SMS verification.
 
-With WebRTC operating correctly, false bot-activity detections no longer occurred during these tests.
+Both the proxy type and UDP support differed between the two setups. The sign-up results alone can’t tell us which factor affected verification. To see which IP your browser uses for WebRTC, [compare it with the proxy IP](webrtc-leak-check-tools.md).

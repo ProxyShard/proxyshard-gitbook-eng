@@ -18,9 +18,11 @@ To purchase [ISP proxies](https://dashboard.shardx.com/isp-proxy):
 3. Select a payment period in `Billing cycle`.
 4. Enter the number of proxies in `Number of proxies`.
 5. Enable `Auto renew` if you want the order to renew automatically.
-6. If needed, enable `Enable p0f settings` and enter the number of slots in `Total slots`.
-7. If you have a promo code, enter it in `Promocode` and click `Apply`.
-8. Review the order total and click `Buy now`.
+6. To use p0f, turn on `Enable p0f settings` and enter the number of p0f slots in `Total slots`.
+7. Under `Optional add-ons`, review the `Enable latency masking` setting. By default, [latency masking](../../our-products/latency-masking.md) is on for every IP. Each slot costs $0.40 per month.
+8. To change the number of slots, click the pencil icon next to `Total slots` under `Enable latency masking` and enter the new quantity. Turn off the switch if you don’t need masking.
+9. If you have a promo code, enter it in `Promocode` and click `Apply`.
+10. Check `Total` in the `Checkout` section. If you selected masking, the `Latency masking` line shows the cost for the full rental period. Click `Buy now`.
 
 <figure>
   <picture>
@@ -48,11 +50,13 @@ The proxies become available within 1-2 minutes while the order is being synchro
   </picture>
 </figure>
 
+In the p0f and latency masking settings, you can buy more slots or move a slot to another IP in the same order. Turning off masking frees up the slot. Your renewal price stays the same.
+
 When `Auto renew` is enabled, the system attempts to renew the order 1-2 hours before the current billing period ends. If the balance is sufficient, the payment is charged automatically.
 
 If automatic renewal is disabled or the balance is insufficient, the order moves to the `On-hold` status. To renew it manually, open the order, click `Renew`, and pay the invoice.
 
-See [Order fields](../../our-products/isp-proxies.md#order-fields) for details about `Status`, `Product tag`, access credentials, p0f settings, and the other fields.
+See [Order fields](../../our-products/isp-proxies.md#order-fields) for details about `Status`, `Product tag`, access credentials, p0f settings, latency masking, and the other fields.
 
 {% hint style="danger" %}
 An order with the `Canceled` status cannot be renewed. After the paid period ends, a monthly order remains available for renewal for three days. An order with a shorter billing period remains available for renewal for up to three hours. The order is then deleted, and neither the order nor the same IP address can be recovered.

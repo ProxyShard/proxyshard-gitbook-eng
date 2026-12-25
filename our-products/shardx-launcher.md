@@ -137,7 +137,7 @@ Click <mark style="color:purple;">**Preview**</mark>. In the preview window, cli
   <figcaption>Click Test all, then Add 1 proxy</figcaption>
 </figure>
 
-Proxies marked <mark style="color:purple;">**UDP**</mark> support <mark style="color:purple;">SOCKS5 UDP</mark> and therefore <mark style="color:purple;">WebRTC</mark>, which matters a lot against serious anti-fraud systems. Without the <mark style="color:purple;">**UDP**</mark> mark the profile switches to <mark style="color:purple;">**TCP-only**</mark> mode: your IP won't leak, but the traffic may look suspicious to advanced anti-fraud systems. We strongly recommend [proxies with UDP support](about-udp/).
+After running `Test all`, look for the `UDP` label. ShardBrowser checks [UDP support](about-udp/) again when you start the profile. If the check fails, the browser disables QUIC and switches WebRTC to `TCP-only` mode.
 
 <mark style="color:purple;">**Select working only**</mark> keeps only the working proxies selected. Click <mark style="color:purple;">**Add 1 proxy**</mark> - the proxy appears in the list.
 
@@ -230,7 +230,7 @@ Original Windows 10/11 images already include WebView2. Stripped-down builds may
 * Unlimited profiles organized into folders
 * Proxy binding per profile (<mark style="color:purple;">SOCKS5 / HTTP / HTTPS</mark>) with automatic testing when added
 * Local **HTTP API** for full automation
-* Control through **CDP** (Chrome DevTools Protocol) with Puppeteer, Playwright, and similar tools
+* Browser control via **CDP** (Chrome DevTools Protocol) using Puppeteer, Playwright, or similar tools
 * Cookie export and import between profiles
 * A separate **MCP server** that lets an AI agent control a profile
 
@@ -269,12 +269,12 @@ The **Regenerate token** button rotates the secret immediately: the new token be
 
 Typical automation flow:
 
-1. `GET /fingerprint/new/{platform}` — get a ready-to-use unique fingerprint without saving it.
+1. Request a fingerprint with `GET /fingerprint/new/{platform}`. This method does not save it.
 2. Optionally adjust the fingerprint, for example by enabling font noise or changing the WebRTC mode.
-3. `POST /profiles` — create a profile with that fingerprint and bind a proxy.
-4. `POST /profiles/{id}/start` — start the profile and receive its **CDP endpoint**.
-5. Connect to it as `browserWSEndpoint = cdp.web_socket_debugger_url` in Puppeteer / Playwright.
-6. `POST /profiles/{id}/stop` — close the profile.
+3. Create a profile with that fingerprint and assign a proxy using `POST /profiles`.
+4. Start the profile with `POST /profiles/{id}/start`. The response includes the CDP endpoint.
+5. Use `browserWSEndpoint = cdp.web_socket_debugger_url` to connect in Puppeteer or Playwright.
+6. Close the profile with `POST /profiles/{id}/stop`.
 
 {% hint style="info" %}
 **Temporary profiles.** `POST /profiles/temporary` creates a hidden profile with the `temporary` flag. When the browser closes, the profile and its data directory are deleted automatically.
@@ -284,12 +284,11 @@ See the [ShardX Launcher API specification](https://docs.shardx.com/eng/shardx-l
 
 ### MCP server for AI agents
 
-ShardBrowser includes a separate **MCP server** (Model Context Protocol). It lets an AI client control the launcher through the API and the profile browser through CDP. It runs as a separate Node process and is not part of the HTTP API.
+The **MCP server** (Model Context Protocol) lets an AI client control the launcher through the API and the profile’s browser through CDP. The server runs in a separate Node.js process.
 
-Download it directly from the launcher under _Settings → MCP server → Download MCP server_. Configure it with `SHARDX_API` (the API base URL) and `SHARDX_TOKEN` (the Bearer token). The MCP server provides:
+In the launcher, go to _Settings → MCP server → Download MCP server_. Set `SHARDX_API` to the API base URL and `SHARDX_TOKEN` to the Bearer token.
 
-* **API tools** for profiles, fingerprints, proxies, folders, cookies, start, and stop operations;
-* **browser tools** over CDP for navigation, JavaScript execution, screenshots, clicks, text input, tabs, and waits.
+Use the API to manage profiles, fingerprints, proxies, folders, and cookies, and to start and stop profiles. With CDP, you can manage tabs, open pages, click buttons, enter text, take screenshots, run JavaScript, and wait for events.
 
 {% hint style="warning" %}
 CDP (remote debugging) is enabled **only** when a profile is started through the API. Profiles started from the interface do not use a debugging port.

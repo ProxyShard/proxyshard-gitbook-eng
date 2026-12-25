@@ -34,29 +34,23 @@ Additional restrictions on Residential proxies:
 
 ## UDP on Residential proxies
 
-{% hint style="danger" %}
-UDP does not work on [Standard Residential](residential-proxies/standard-residential.md) and [Unlimited Residential](residential-proxies/unlimited-residential-proxy.md) in the **US** location :flag\_us:
-{% endhint %}
-
-This is not our restriction. In early 2026, US providers prohibited incoming UDP connections without prior initiation from inside the network. Because of this, UDP Associate on proxies stopped working in this region.
-
-Standard and Unlimited support UDP in other locations, subject to the general port restrictions.
-
-[Premium Residential](residential-proxies/premium-residential.md) supports UDP in all locations except certain cities and devices running macOS or iOS.
-
 ### UDP port restriction for Standard and Unlimited
 
-Standard and Unlimited currently allow UDP traffic only to destination ports `8443`, `8080`, `3478`, and `19302`. Other UDP port ranges are blocked. UDP remains completely unavailable in the US location.
+[Standard Residential](residential-proxies/standard-residential.md) and [Unlimited Residential](residential-proxies/unlimited-residential-proxy.md) support UDP in all locations. For now, UDP traffic is limited to destination ports `8443`, `8080`, `3478`, and `19302`.
 
-Premium Residential is not affected by this port restriction. Only the existing exceptions for certain cities and macOS/iOS devices apply.
+This port restriction does not apply to [Premium Residential](residential-proxies/premium-residential.md). UDP is unavailable in some cities.
 
-### `static_mode2` and macOS/iOS devices
+### Static IP and UDP support on macOS and iOS <a href="#static_mode2-and-macos-ios-devices" id="static_mode2-and-macos-ios-devices"></a>
 
-`static_mode2` corresponds to `Static` in the `Session mode` field for Premium Residential. In this mode, the proxy keeps the selected device and does not switch the session to another device if the current one temporarily goes offline.
+In the Premium proxy generator, go to `Session & filters` and select `Session → Static IP`. The [proxy username](residential-proxies/connection-string.md) will include `-session_mode-2`. To select this mode (`static_mode2`) via the [profiles API](residential-proxies/profiles.md), send `"sticky": true` and `"session_mode": 2`.
 
-If the selected device is unavailable, the generated proxy may stop responding until the device returns or the `TTL` expires. To get another device immediately, generate a new proxy with `Generate proxy`.
+In `Static IP` mode, the session stays tied to one device. If it goes offline, the connection stops. You can reconnect with the same IP if the device comes back online before the `TTL` expires. Once the `TTL` expires, the proxy selects a different device for the next connection. To get another IP right away, click `Generate proxy` and use the new connection string.
 
-Filtering by `Device OS: macOS` or `iOS` significantly reduces the available pool. Combining the OS filter with a city and provider may leave no matching devices, especially in Tier 2 and Tier 3 countries. UDP is also unavailable on some macOS/iOS devices and in certain cities.
+{% hint style="info" %}
+Devices running **macOS and iOS** support UDP. We’re still updating some devices, so UDP may be unavailable in some sessions. If you need UDP, turn on the [UDP switch](residential-proxies/how-to-use-residential-proxies.md) under `Connection` before generating the proxy.
+{% endhint %}
+
+Filtering by `Device OS: macOS` or `iOS` significantly reduces the available pool. Combining the OS filter with a city and provider may leave no matching devices, especially in Tier 2 and Tier 3 countries.
 
 ***
 
@@ -84,6 +78,10 @@ In all other locations and operators, p0f switching works normally.
 
 [Datacenter proxies](datacenter-proxies.md) and [ISP proxies](isp-proxies.md) have a limit of **2,500 connections per IP**.
 
+## Bandwidth use on Datacenter and ISP proxies
+
+ShardX may limit connection speeds during sustained heavy use. Violations of the service terms may result in suspended proxy access. See the [ShardX Terms and Conditions](https://shardx.com/terms) for details.
+
 ***
 
 ## Closed ports
@@ -92,7 +90,7 @@ In all other locations and operators, p0f switching works normally.
 Applies to all products. IMAP (993) is available on Datacenter and ISP proxies.
 {% endhint %}
 
-Connections through proxies to service ports that are often used for attacks on third-party services are blocked:
+To protect third-party services from attacks, we block connections to certain service ports. The table lists just a few examples.
 
 | Port | Protocol |
 | ---- | -------- |

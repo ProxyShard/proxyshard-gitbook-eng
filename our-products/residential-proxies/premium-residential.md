@@ -16,7 +16,7 @@ Step-by-step purchase and payment guide: [Purchasing residential proxies](../../
 | Parameter                | Value                                |
 | ------------------------ | ------------------------------------ |
 | Pool size                | 3,800,000 - 4,600,000 devices        |
-| [UDP support](../about-udp/) | Available ([except in certain cities and on macOS/iOS devices](../restrictions.md)) |
+| [UDP support](../about-udp/) | Yes, [except in certain cities and in some sessions on macOS and iOS](../restrictions.md) |
 | [Device OS filtering](../p0f-spoofing.md) | Available |
 | Unlimited plan           | Not available                         |
 | Billing                  | Per gigabyte (Pay as you go)         |
@@ -26,7 +26,7 @@ Step-by-step purchase and payment guide: [Purchasing residential proxies](../../
 | Price                    | **$3 / GB**                          |
 
 {% hint style="warning" %}
-Premium Residential supports <mark style="color:purple;">UDP</mark> in all locations except certain cities and devices running macOS or iOS. An unlimited plan is not available.
+Premium Residential supports UDP on macOS and iOS. While we update the devices, UDP may be unavailable in some sessions on these operating systems. [UDP restrictions](../restrictions.md) also apply in certain cities. Premium has no unlimited plan.
 {% endhint %}
 
 ## Available countries
@@ -41,7 +41,7 @@ Premium Residential supports <mark style="color:purple;">UDP</mark> in all locat
 
 - Tasks that require maximum IP diversity
 - Fine geo-targeting: country, region, city, operator
-- Working with strict anti-fraud systems where pool cleanliness matters
+- Testing a site on devices with different operating systems on the same ISP’s network
 - UDP / WebRTC tasks subject to product restrictions
 
 You can review the product restrictions [here](../restrictions.md).

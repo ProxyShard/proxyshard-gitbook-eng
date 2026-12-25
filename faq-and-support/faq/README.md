@@ -24,4 +24,3 @@ Didn't find the answer you need? Contact us: [Contact us](../../contact-us.md)
 
 * [How to check whether a proxy works](how-to-check-proxy.md)
 * [Proxies are not working](proxy-not-working.md)
-* [The proxy location is incorrect!](wrong-proxy-location.md)

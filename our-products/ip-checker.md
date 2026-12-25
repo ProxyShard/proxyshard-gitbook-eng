@@ -113,7 +113,7 @@ Compares the browser time zone (`Intl.DateTimeFormat`) with the IP geolocation. 
 
 #### Language
 
-Checks the browser's `navigator.language` and `navigator.languages`. If the browser language (for example, `ru-RU`) does not match the IP country, anti-fraud systems will notice it.
+Shows the browser’s interface language and list of preferred languages (`navigator.language` and `navigator.languages`). They can differ from the main language of the country associated with the IP.
 
 #### Screen Resolution
 
@@ -167,7 +167,7 @@ Checks whether `navigator.geolocation` is available and how it correlates with I
 
 #### Platform
 
-`navigator.platform` is the browser platform (`Win32`, `MacIntel`, `Linux x86_64`). If it does not match the User-Agent, this is a clear sign of data spoofing.
+The check compares `navigator.platform` (`Win32`, `MacIntel`, `Linux x86_64`) with the `User-Agent`. A mismatch may indicate that the browser’s reported settings have been modified.
 
 #### Ad Blocker
 

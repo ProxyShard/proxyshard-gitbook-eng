@@ -12,7 +12,9 @@ icon: signal
 {% endhint %}
 
 {% hint style="warning" %}
-**A specific product - for those who understand why they need it.** Traffic goes through a real SIM card, so speed may vary - this is normal, not a malfunction. If you are not sure whether mobile proxies fit your task, ask in [live chat](../contact-us.md) or consider [ISP proxies](isp-proxies.md) (stable speed, home IPs) or [Residential proxies](residential-proxies/README.md) (a large pool, many sessions).
+Use a mobile proxy to test how a site or app works on a specific carrier’s network. Speed depends on network load, and the carrier may change the IP during a session.
+
+For a fixed address, consider [ISP proxies](isp-proxies.md). For simultaneous connections from different IPs, see [Residential proxies](residential-proxies/README.md).
 {% endhint %}
 
 {% hint style="danger" %}
@@ -30,7 +32,7 @@ Step-by-step purchase and activation guide: [Purchasing mobile proxies](../site-
 | Parameter      | Value                                 |
 | -------------- | ------------------------------------- |
 | IP type        | Mobile IPv4                           |
-| Sharing        | No - one port per user                |
+| Port allocation | One customer per port |
 | Traffic        | Unlimited                             |
 | [UDP support](about-udp/) | Available                     |
 | [p0f support](p0f-spoofing.md) | Available (not in all locations, see above) |
@@ -117,12 +119,11 @@ Social media and multi-accounting, mobile ad verification, mobile ad checks, mos
 * **p0f support** - available in most locations (see [Restrictions](restrictions.md))
 * **UDP support**
 * **Flexible rental period** - from one day to a month
-* **One user per port** - one SIM card, one user
+* **Dedicated port** with its own SIM card throughout the rental period
 
 #### <mark style="color:red;">Cons:</mark>
 
 * **Possible speed drops** when the operator's cell tower is overloaded - rare, but possible
-* **A complex product for beginners** - we recommend checking with [Support](../contact-us.md) before purchase
 * **p0f spoofing on macOS / iOS** reduces channel speed due to the complexity of the algorithm
 * **Dynamic IP** - the address may change at the operator's initiative at any moment
 * **One session at a time** - one port holds one IP. If you need to connect several devices _simultaneously_ (not one after another, but at the same moment), buy a separate port or consider [Residential proxies](residential-proxies/README.md)

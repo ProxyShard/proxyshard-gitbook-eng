@@ -6,7 +6,7 @@
 
 ## Our products
 
-* [Residential proxies](our-products/residential-proxies/README.md)
+* [🏠 Residential proxies](our-products/residential-proxies/README.md)
   * [Standard Residential](our-products/residential-proxies/standard-residential.md)
   * [Unlimited Residential](our-products/residential-proxies/unlimited-residential-proxy.md)
   * [Premium Residential](our-products/residential-proxies/premium-residential.md)
@@ -42,10 +42,11 @@
 
 * [Network fingerprint spoofing (p0f)](our-products/p0f-spoofing.md)
 * [Latency masking](our-products/latency-masking.md)
-* [About the UDP protocol](our-products/about-udp/README.md)
+* [Unbound UDP](our-products/unbound-udp.md)
+* [🌐 About the UDP protocol](our-products/about-udp/README.md)
   * [How a WebRTC leak works](our-products/about-udp/how-webrtc-leak-works.md)
   * [Where to check for WebRTC leaks](our-products/about-udp/webrtc-leak-check-tools.md)
-  * [Why blocking WebRTC does not protect against detection](our-products/about-udp/why-blocking-webrtc-doesnt-help.md)
+  * [What happens when you block WebRTC](our-products/about-udp/why-blocking-webrtc-doesnt-help.md)
   * [How to install Tampermonkey and the WebRTC debug script](our-products/about-udp/tampermonkey-webrtc-debug.md)
   * [Results of our field tests](our-products/about-udp/field-test-results.md)
   * [Software solutions for enabling WebRTC](our-products/about-udp/webrtc-software-solutions.md)
@@ -74,7 +75,6 @@
   * [Mobile proxies](faq-and-support/faq/mobile-proxies.md)
   * [How to check whether a proxy works](faq-and-support/faq/how-to-check-proxy.md)
   * [Proxies are not working](faq-and-support/faq/proxy-not-working.md)
-  * [The proxy location is incorrect!](faq-and-support/faq/wrong-proxy-location.md)
 
 ## Usage instructions
 
@@ -137,12 +137,6 @@
 ## APIs and integrations <a href="#api-and-integrations" id="api-and-integrations"></a>
 
 * [Getting started](proxyshard-api/getting-started.md)
-* [Residential proxies via API](proxyshard-api/residential/README.md)
-  * [Profiles and IP rotation](proxyshard-api/residential/profiles.md)
-  * [Users and access](proxyshard-api/residential/users.md)
-  * [Statistics](proxyshard-api/residential/statistics.md)
-  * [Reseller settings](proxyshard-api/residential/resellers.md)
-  * [Errors and retries](proxyshard-api/residential/errors.md)
 
 ## ShardX API <a href="#shardx-api" id="shardx-api"></a>
 

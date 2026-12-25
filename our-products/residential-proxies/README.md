@@ -27,7 +27,7 @@ Step-by-step purchase and payment guide: [Purchasing residential proxies](../../
 | Pool size            | 300k - 400k                          | 300k - 400k (= Standard)                    | 3.8M - 4.6M                       |
 | Max connections      | 35,000                               | 5,000                                       | -                                 |
 | Max speed            | Not limited                          | 75 Mbps                                     | Not limited                       |
-| [UDP support](../about-udp/) | Available (except in the USA; [port restrictions apply](../restrictions.md)) | Available (except in the USA; [port restrictions apply](../restrictions.md)) | Available ([except in certain cities and on macOS/iOS devices](../restrictions.md)) |
+| [UDP support](../about-udp/) | Yes, with [port restrictions](../restrictions.md) | Yes, with [port restrictions](../restrictions.md) | Yes, [except in certain cities and in some sessions on macOS and iOS](../restrictions.md) |
 | [Device OS filtering](../p0f-spoofing.md) | Not available | Not available | Available |
 | [Speed and Fallback](how-to-use-residential-proxies.md) | Available | Not available | Available |
 | [ISP and ISP type](how-to-use-residential-proxies.md) | Not available | Not available | Available |
@@ -95,7 +95,7 @@ For a basic connection, select `Country` and click `Generate proxy`. See [Sessio
 12. `Generate proxy` creates connection strings with the selected settings.
 13. `Proxy List` displays the generated strings. Use `Format` to change their format and `Copy all` to copy the complete list.
 
-On Standard and Premium, set `Speed` to `Medium` for at least 10 Mbps or `High` for at least 25 Mbps. The default `Fallback` setting is `Best`. If no device meets the threshold, the proxy picks the closest available speed. If a lower speed is unacceptable, choose `Fallback → Off`. The connection will fail if no device meets the threshold.
+On Standard and Premium, set `Speed` to `Medium` for at least 10 Mbps or `High` for at least 25 Mbps. The default `Fallback` setting is `Best`. If no device meets the threshold, the proxy selects the device with the closest available speed. If you need the specified minimum, choose `Fallback → Off`. The connection will then fail if no device meets the threshold.
 
 If speed doesn't matter, leave `Speed → Off`. The `Fallback` setting then has no effect.
 
@@ -106,7 +106,7 @@ Combining `Device OS` with city and provider targeting can reduce the available 
 {% endhint %}
 
 {% hint style="warning" %}
-If a `Static IP` device goes offline, wait for it to reconnect within the `TTL`. If a different IP is acceptable, create a new session.
+In `Static IP` mode, the session stays linked to one device. If it goes offline, the proxy waits for it to return. You can reconnect with the same IP only if the device comes back online before the `TTL` expires. Once the `TTL` expires, the proxy selects a different device for the next connection.
 {% endhint %}
 
 {% hint style="danger" %}
@@ -117,18 +117,9 @@ Each generation replaces the contents of `Proxy List`. Previously copied strings
 
 ## Connection string format
 
-The standard format is:
+On the `Configuration` tab, choose your settings and click `Generate proxy`. Under `Proxy List`, select `Format → ip:port:login:password` and click `Copy all`. Paste the connection string into your [browser or app](../../setup-guides/getting-started.md).
 
-```text
-host:port:username:password
-```
-
-* `host` specifies the connection server, for example `relay-eu.shardx.com`.
-* `port` connects to that server and does not determine the final IP by itself.
-* `username` includes the login and selected parameters. For Sticky sessions, it includes the session ID `sid`.
-* `password` is used for authentication.
-
-To change the city or session length manually, see [connection string examples](connection-string.md). Add the string to your [browser or app](../../setup-guides/getting-started.md).
+If the app has separate fields for the server, port, username, and password, see the [example](connection-string.md).
 
 ## Profiles and users
 
@@ -148,7 +139,7 @@ To change the city or session length manually, see [connection string examples](
 2. Select the period for `Traffic Statistics`.
 3. Select the period for `Requests Statistics` separately.
 
-Data can take 10–20 minutes to appear and is kept for one month. Use the [statistics API](../../proxyshard-api/residential/statistics.md) to check usage by domain, individual user statistics, and open connections.
+Data can take 10–20 minutes to appear and is kept for one month. Use the API to check [traffic usage by domain and the number of open connections](https://docs.shardx.com/eng/shardx-api/residential-proxies#get-user-api-proxies-analytics-kind) or view [statistics for a single user](https://docs.shardx.com/eng/shardx-api/residential-proxies#get-user-api-proxies-sub-user-user_id-analytics-kind).
 
 ## Suitable use cases
 
@@ -169,7 +160,7 @@ Social media and multi-accounting, crypto exchanges (Binance, Bybit and others),
 * **Possible speed drops** - performance depends on the end device's internet connection; this is inherent to this proxy type
 * **Dynamic IP** - the address may change at any moment; if you need a static IP, see [ISP](../isp-proxies.md) or [Datacenter](../datacenter-proxies.md)
 * **p0f spoofing is unavailable** - Premium Residential offers only [Device OS filtering](../p0f-spoofing.md)
-* **UDP restrictions** - Standard and Unlimited do not support UDP in the USA; Premium has exceptions for certain cities and macOS/iOS devices. General [port restrictions](../restrictions.md) also apply
+* **UDP restrictions.** Standard and Unlimited allow only certain UDP ports. On Premium, UDP may be unavailable in some cities and in some sessions on macOS and iOS. [See UDP restrictions](../restrictions.md)
 
 {% hint style="success" %}
 Need a static address with UDP? Choose [ISP proxies](../isp-proxies.md).

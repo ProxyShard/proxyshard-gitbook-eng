@@ -5,11 +5,9 @@ icon: fire
 
 # ISP proxies
 
-<mark style="color:purple;">ISP proxies</mark>, like <mark style="color:purple;">Datacenter</mark> proxies, are issued to one user only: no sharing, meaning no more than one user per address and no hidden sharing. The addresses are <mark style="color:purple;">IPv4</mark> and support <mark style="color:purple;">UDP</mark>.
+ISP proxies use static IPv4 addresses registered to residential internet providers. Each IP is **exclusive to one customer for the entire rental period**.
 
-<mark style="color:purple;">ISP proxies</mark> combine the benefits of both <mark style="color:purple;">Residential</mark> proxies and <mark style="color:purple;">Datacenter</mark> proxies. They are as stable and static as <mark style="color:purple;">Datacenter</mark> proxies, but they use IP addresses registered to home internet providers, like <mark style="color:purple;">Residential</mark> proxies.
-
-This makes them a good option for Tier-1 sites and services that are sensitive to the <mark style="color:purple;">IP</mark> type. <mark style="color:purple;">UDP</mark> support also makes them suitable for WebRTC and other UDP-based workflows.
+A fixed IP is useful if you regularly sign in to services such as Google, Discord, Facebook, or X (x.com). Each service sets its own access rules. All ISP locations support UDP.
 
 ISP proxies support <mark style="color:purple;">p0f</mark> network fingerprint spoofing.
 
@@ -17,17 +15,18 @@ ISP proxies support <mark style="color:purple;">p0f</mark> network fingerprint s
 
 Step-by-step purchase and payment guide: [Purchasing ISP proxies](../site-navigation/buying-and-renewing/buying-isp-proxies.md).
 
-Current product restrictions are listed on the [Restrictions](restrictions.md) page.
+Sustained heavy use may lead to speed limits. Before ordering, review the [product limits](restrictions.md) and [ShardX Terms and Conditions](https://shardx.com/terms).
 
 ## Characteristics
 
 | Parameter      | Value                              |
 | -------------- | ---------------------------------- |
 | IP type        | IPv4 (home ISP)                    |
-| Sharing        | No - one IP per user               |
+| IP allocation | Exclusive to one customer throughout the rental |
 | Connection limit | 2,500 per IP                     |
 | [UDP support](about-udp/) | Available                  |
 | [p0f support](p0f-spoofing.md) | Available (+$0.6 / IP per month) |
+| [Latency masking](latency-masking.md) | $0.40 per slot per month |
 | Price          | **From $2** / IP per month         |
 
 ## Available locations
@@ -56,10 +55,10 @@ The list of locations is constantly expanding.
 3. Select the billing period in `Billing cycle`.
 4. Enter the quantity in `Number of proxies`.
 5. Enable `Auto renew` if you want the order to renew automatically.
-6. Enable `Enable p0f settings` if required.
-7. In `Total slots`, enter how many proxies should use p0f spoofing.
+6. To use p0f, turn on `Enable p0f settings` and enter the number of p0f slots in `Total slots`.
+7. Under `Optional add-ons`, review the `Enable latency masking` setting. It’s on by default and adds one paid slot per IP address. Turn it off if you don’t need masking.
 8. If you have a promo code, enter it in `Promocode` and click `Apply`.
-9. Review the total and click `Buy now`.
+9. Review the total in `Checkout` and click `Buy now`.
 
 <figure>
   <picture>
@@ -91,12 +90,19 @@ After payment, allow 1-2 minutes for the order to synchronize and the proxies to
 * `Username` and `Password` contain the credentials. `Regenerate` creates a new password, so existing proxy strings stop working.
 * `Billing cycle`, `Next due date`, `Price`, and `Next charge` show the rental term and the next payment.
 * `Auto-renew proxy` controls automatic renewal. The same settings are available through `Manage renewal`.
-* `p0f` and `Buy p0f slots` open the fingerprint settings and the purchase of additional slots.
+* In the p0f and latency masking settings, you can select a network fingerprint and turn latency masking on or off for each IP.
+* Click `Buy p0f slots` to purchase more p0f slots. Latency masking slots are sold separately.
 * In `Proxy List`, the `HTTP` / `SOCKS5` switch only changes the displayed proxy string format. Both protocols use the same port, and the switch remains for compatibility with older setups. You can copy the list with `Copy all` or download it with `Export All`.
 
 {% hint style="danger" %}
 An order with the `Canceled` status cannot be restored. After the paid period ends, a monthly order remains available for renewal for three days. An order with a shorter billing period remains available for renewal for up to three hours. The order is then deleted, and neither the order nor the same IP address can be recovered.
 {% endhint %}
+
+## Latency masking
+
+[Latency masking](latency-masking.md) matches the proxy’s TCP response time to your browser’s response time. It works with both HTTP and SOCKS5.
+
+Each slot costs $0.40 per month and covers one IP address. You can buy slots at checkout or later in the p0f and latency masking settings. To move a slot to another IP in the same order, turn off masking on the original IP and turn it on for the new one.
 
 ## Suitable use cases
 
@@ -109,7 +115,7 @@ Any crypto exchanges, Polymarket, stable web scraping sessions, SEO monitoring, 
 * **Real ISP addresses** - IPs are listed under real home internet providers (in geolocation databases the ASN type is provider, not hosting)
 * **Reliable home-ISP carriers**
 * **Wide channel with minimal latency**
-* **Static addresses, one user only** - the IP does not change during the rental
+* Your **static IP** stays the same throughout the rental period, including any renewals.
 * **p0f and UDP support**
 
 #### <mark style="color:red;">Cons:</mark>

@@ -43,6 +43,5 @@ Let's break down the connection string:
 If after that you generate, for example, US proxies, a new string with `country-us` and another `sid` will appear. But the German session `sid-aaaaaaaaa` **will not go anywhere** and will continue working with the same IP until the session expires.
 
 {% hint style="warning" %}
-If you need a permanent IP, use [Datacenter](../../our-products/datacenter-proxies.md) or [ISP proxies](../../our-products/isp-proxies.md)\
-Proxies from these sections have a static IP and are issued only to one user
+If you need a fixed IP, choose [Datacenter](../../our-products/datacenter-proxies.md) or [ISP](../../our-products/isp-proxies.md). You keep the same IP throughout the rental period and each time you renew the order.
 {% endhint %}

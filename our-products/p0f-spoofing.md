@@ -7,15 +7,9 @@ icon: fingerprint
 
 ## What p0f is and why it matters
 
-Every device on a network has a digital fingerprint at the <mark style="color:$primary;">TCP/IP</mark> level, called <mark style="color:$primary;">**p0f**</mark>. It is formed from network stack parameters such as MSS, TSval, TTL, TCP options, Window size, and TOS. These parameters differ across Windows, macOS, Linux, iOS, and Android, and anti-fraud systems can use those differences to identify the device environment.
+A site can use TCP/IP settings to infer which operating system initiated a connection. These settings include TTL, MSS, TCP window size, and TCP options. Together they form a network fingerprint.
 
-How websites perform these checks:
-
-1. The website checks the <mark style="color:$primary;">**User-Agent**</mark>, <mark style="color:$primary;">**TLS fingerprint**</mark>, and other client parameters to determine which operating system the user is using.
-2. In parallel, the <mark style="color:$primary;">**network layer**</mark> of the connection is analyzed, namely the <mark style="color:$primary;">TCP/IP fingerprint</mark> that the proxy server sends together with your traffic.
-3. If the browser says “I am Windows 11”, but the TCP/IP fingerprint indicates <mark style="color:$primary;">Linux</mark>, the anti-fraud system records a mismatch.
-
-**A common problem:** Datacenter and ISP proxies usually run on Linux servers. Without spoofing, the network fingerprint may indicate Linux even when the user is working on Windows or macOS. An anti-fraud system may treat this mismatch as a sign that a proxy is being used.
+When you use a proxy, the proxy server connects to the site. For example, a browser running on Windows may report Windows in its `User-Agent` while the proxy’s network fingerprint matches Linux.
 
 ## How ShardX solves this
 
@@ -74,24 +68,18 @@ The availability of `Device OS` depends on the location. See [Limitations](restr
 Before changing p0f, close all connections through the proxy. Existing connections will continue to use the previous fingerprint and may prevent the new setting from taking effect. After changing p0f, wait 2-3 minutes before reconnecting.
 {% endhint %}
 
-## Real results
+## Verification during sign-up
 
-Initial tests show that p0f spoofing helps with anti-fraud checks. One confirmed scenario:
+We tested sign-up with the [Vision Browser](../setup-guides/antidetect-browsers/vision-browser.md) developer. We kept the same browser profile and changed the p0f setting. In one case the service asked us to scan a QR code. In another it requested a phone number.
 
-{% hint style="success" %}
-**Google accounts:** together with the developer of [Vision Browser](../setup-guides/antidetect-browsers/vision-browser.md), we tested Google registration without changing the browser fingerprint. On a clean profile without p0f spoofing, the system immediately requests verification through a QR code. After setting the fingerprint to Windows 10 or Windows 11, the QR check no longer appears and Google offers phone-number verification instead. This shows that the mismatch between the browser and network fingerprints has been removed.
-{% endhint %}
+The service decides how to verify each sign-up and may ask for an extra check even when you register manually. A request to scan a QR code or provide a phone number alone cannot tell you whether the connection is secure.
 
-When registering a Google account on a desktop device, a mismatch between the browser and network fingerprints usually triggers QR-code verification. p0f spoofing helps align the network fingerprint with the selected operating system.
+## Example setup
 
-## Recommended stack
+* [Vision Browser](../setup-guides/antidetect-browsers/vision-browser.md) or the free [ShardBrowser](shardx-launcher.md). Both browsers support UDP.
+* [ShardX ISP proxies](isp-proxies.md) with p0f enabled.
 
-For the best results, we recommend using:
-
-* [**Vision Browser**](../setup-guides/antidetect-browsers/vision-browser.md) or the free [**ShardBrowser**](shardx-launcher.md), both of which are antidetect browsers with UDP support
-* **ShardX ISP proxies** with p0f spoofing enabled
-
-In this configuration, Vision Browser or ShardBrowser handles the browser fingerprint, p0f handles the network fingerprint, and the ISP proxy provides an IP address from a residential internet provider.
+The browser reports system information to the site. The p0f setting changes the network fingerprint of the connection. The ISP proxy provides an IP address registered to a residential internet provider.
 
 ## Where it is available
 

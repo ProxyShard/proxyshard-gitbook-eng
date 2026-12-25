@@ -45,7 +45,7 @@ Click `Back to users` to return to the list. The `Used(GB)` column shows how muc
 
 Setting a limit doesn't reserve traffic. In the first screenshot, the user's limit is 23 GB and the order has 5 GB left. Even though the user's page shows `23.00 of 23.00 GB`, they can use at most 5 GB until you top up.
 
-If this is the only person using the proxy, after they use 1 GB their page will show 22 GB left and the order will have 4 GB left.
+Suppose only this user consumes traffic. After they use 1 GB, they have 22 GB left under their limit, but the order has only 4 GB left.
 
 ## Change a user's name or limit
 
@@ -53,4 +53,4 @@ In `Users`, open the `⋮` menu next to `Open`. If you're on the user's page, cl
 
 If the order has run out of traffic, raising the user's limit won't restore access. Click `Add Traffic` at the top of `Users` and [top up the order](../../site-navigation/buying-and-renewing/buying-residential-proxies.md).
 
-Use the API to [manage users and limits](../../proxyshard-api/residential/users.md) and [check usage by day and domain](../../proxyshard-api/residential/statistics.md).
+Use the API to [create a user](https://docs.shardx.com/eng/shardx-api/residential-proxies#post-user-api-proxies-sub-user), [list users](https://docs.shardx.com/eng/shardx-api/residential-proxies#get-user-api-proxies-sub-users), [increase](https://docs.shardx.com/eng/shardx-api/residential-proxies#post-user-api-proxies-sub-user-user_id-data-add) or [decrease](https://docs.shardx.com/eng/shardx-api/residential-proxies#post-user-api-proxies-sub-user-user_id-data-subtract) a traffic limit, and [check usage by day and domain](https://docs.shardx.com/eng/shardx-api/residential-proxies#get-user-api-proxies-sub-user-user_id-analytics-kind).

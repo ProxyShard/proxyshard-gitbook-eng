@@ -30,10 +30,10 @@ More about the technology: [Network fingerprint spoofing (p0f)](../../our-produc
 
 ## 2. Which products support UDP?
 
-UDP is supported on Datacenter, ISP, Mobile, Standard Residential, Unlimited Residential, and Premium Residential, subject to the following restrictions:
+UDP is available on Datacenter, ISP, Mobile, and all three residential plans.
 
-* **Standard Residential** and **Unlimited Residential** do not support UDP in the <mark style="color:purple;">**US**</mark> :flag\_us: location. In other locations, UDP traffic is currently limited to destination ports `8443`, `8080`, `3478`, and `19302`.
-* **Premium Residential** supports UDP except in certain cities and on some macOS/iOS devices. The Standard and Unlimited port restriction does not apply to Premium.
+* **Standard Residential** and **Unlimited Residential** support UDP in all locations. For now, only destination ports `8443`, `8080`, `3478`, and `19302` are available.
+* **Premium Residential** does not have this port restriction. UDP is unavailable in some cities. Devices running macOS and iOS support UDP, but some sessions may lack UDP support while we finish updating the devices.
 
 See [About the UDP protocol](../../our-products/about-udp/) and [Restrictions](../../our-products/restrictions.md) for the current list of exceptions.
 
@@ -58,15 +58,13 @@ Residential and Mobile proxies are rotational by nature, their IP changes during
 
 ***
 
-## 5. Which products are individual (one order = one user)?
+## 5. Does anyone else use my proxy IP?
 
-Sold without sharing, on a one-per-user basis:
+On [Datacenter](../../our-products/datacenter-proxies.md) and [ISP](../../our-products/isp-proxies.md) plans, each IP is assigned to one customer.
 
-* <mark style="color:purple;">**Datacenter**</mark> proxies - one IP per user
-* <mark style="color:purple;">**ISP**</mark> proxies - one IP per user
-* <mark style="color:purple;">**Mobile**</mark> proxies - one port (one SIM card) per user
+With [Mobile proxies](../../our-products/mobile-proxies.md), you get a dedicated port with one SIM card. The carrier may change the IP.
 
-Residential proxies work through a shared address pool and are not individual.
+[Residential proxies](../../our-products/residential-proxies/README.md) use a shared pool of IPs.
 
 ***
 

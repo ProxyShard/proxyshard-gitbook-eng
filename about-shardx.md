@@ -5,7 +5,23 @@ icon: question
 
 # What is ShardX
 
-<mark style="color:purple;">**ShardX**</mark> (formerly ProxyShard) brings together Residential, Datacenter, ISP, and Mobile proxies with tools for browser workflows, testing, and automation. Datacenter and ISP addresses are assigned to one customer and are not shared. Availability of UDP, p0f switching, and other features depends on the product and location.
+<mark style="color:purple;">**ShardX**</mark> offers residential, datacenter, ISP, and mobile proxies, along with tools for browser automation and testing. Each Datacenter or ISP address is assigned to a single customer.
+
+## Which proxy should you choose?
+
+A fixed IP is usually the easiest option if you sign in to the same account every day. To check how a site appears to visitors in different cities, choose residential proxies.
+
+| Task | What to use in ShardX |
+| --- | --- |
+| Working from home and the office | Choose [Datacenter](our-products/datacenter-proxies.md) or [ISP](our-products/isp-proxies.md). You can add the same IP to the allowlist for your CRM or company portal and use it from both locations. |
+| Social media and ad accounts | Use an ISP proxy with a fixed IP to manage pages and campaigns. To check where an ad link takes visitors in different cities, choose [Standard Residential](our-products/residential-proxies/standard-residential.md). |
+| Online gaming | Choose a Datacenter or ISP proxy with UDP support. Check whether your game client can send traffic through SOCKS5 and measure the latency to your game server. |
+| Subscription services | Use ISP or Datacenter to sign in from the same IP. To check the prices and currencies shown on your own pricing page in different regions, choose Standard Residential. |
+| Crypto exchanges and API access | If the exchange allows proxies and you need to link an API key to an IP, use Datacenter or ISP. You keep the same IP when you renew your order. |
+| Online stores and marketplaces | Use Standard Residential to compare prices and stock across cities. If you check large catalogs regularly, compare your traffic costs with the price of [Unlimited](our-products/residential-proxies/unlimited-residential-proxy.md) for the same period. |
+| Issues affecting a single ISP’s customers | With [Premium Residential](our-products/residential-proxies/premium-residential.md), select the customer’s city and ISP. Repeat the test in the same city using a different ISP. |
+
+Before you buy, check the platform’s rules and [ShardX restrictions](our-products/restrictions.md).
 
 <figure>
   <picture>

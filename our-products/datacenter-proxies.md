@@ -5,25 +5,24 @@ icon: server
 
 # Datacenter proxies
 
-<mark style="color:purple;">Datacenter proxies</mark> are designed for high-load tasks. They are hosted in data centers and provide high speed and stable connections.
-
-<mark style="color:purple;">Datacenter proxies</mark>, like <mark style="color:purple;">ISP</mark> proxies, are issued to one user only: no sharing, meaning no more than one user per address and no hidden sharing. The addresses are <mark style="color:purple;">IPv4</mark> and also support <mark style="color:purple;">UDP</mark>.
+ShardX Datacenter proxies support many simultaneous connections. Each IPv4 address is **exclusive to one customer for the entire rental period**. All locations support UDP.
 
 {% embed url="https://dashboard.shardx.com/en/datacenter-proxy" %}
 
 Step-by-step purchase and payment guide: [Purchasing Datacenter proxies](../site-navigation/buying-and-renewing/buying-datacenter-proxies.md).
 
-Current product restrictions are listed on the [Restrictions](restrictions.md) page.
+Sustained heavy use may lead to speed limits. Before ordering, review the [product limits](restrictions.md) and [ShardX Terms and Conditions](https://shardx.com/terms).
 
 ## Characteristics
 
 | Parameter      | Value                                                                     |
 | -------------- | ------------------------------------------------------------------------- |
 | IP type        | IPv4                                                                      |
-| Sharing        | No - one IP per user                                                      |
+| IP allocation | Exclusive to one customer throughout the rental |
 | Connection limit | 2,500 per IP                                                            |
 | [UDP support](about-udp/) | Available                                                         |
 | [p0f support](p0f-spoofing.md) | Available (with monthly rental, +$0.3 / IP)                  |
+| [Latency masking](latency-masking.md) | $0.15 per slot per month |
 | Price          | **$0.3** / 3 days · **$0.4** / week · **$0.7** / half-month · **$1.2** / month |
 
 ## Available locations
@@ -44,10 +43,10 @@ Current product restrictions are listed on the [Restrictions](restrictions.md) p
 3. Select the rental period in `Billing cycle`.
 4. Enter the quantity in `Number of proxies`.
 5. Enable `Auto renew` if you want the order to renew automatically.
-6. Enable `Enable p0f settings` if required.
-7. In `Total slots`, enter how many proxies should use p0f spoofing.
+6. To use p0f, turn on `Enable p0f settings` and enter the number of p0f slots in `Total slots`.
+7. Under `Optional add-ons`, review the `Enable latency masking` setting. It’s on by default and adds one paid slot per IP address. Turn it off if you don’t need masking.
 8. If you have a promo code, enter it in `Promocode` and click `Apply`.
-9. Review the total and click `Buy now`.
+9. Review the total in `Checkout` and click `Buy now`.
 
 <figure>
   <picture>
@@ -79,23 +78,30 @@ After payment, allow 1-2 minutes for the order to synchronize and the proxies to
 * `Username` and `Password` contain the credentials. `Regenerate` creates a new password, so existing proxy strings stop working.
 * `Billing cycle`, `Next due date`, `Price`, and `Next charge` show the rental term and the next payment.
 * `Auto-renew proxy` controls automatic renewal. The same settings are available through `Manage renewal`.
-* `p0f` and `Buy p0f slots` open the fingerprint settings and the purchase of additional slots.
+* In the p0f and latency masking settings, you can select a network fingerprint and turn latency masking on or off for each IP.
+* Click `Buy p0f slots` to purchase more p0f slots. Latency masking slots are sold separately.
 * In `Proxy List`, the `HTTP` / `SOCKS5` switch only changes the displayed proxy string format. Both protocols use the same port, and the switch remains for compatibility with older setups. You can copy the list with `Copy all` or download it with `Export All`.
 
 {% hint style="danger" %}
 An order with the `Canceled` status cannot be restored. After the paid period ends, a monthly order remains available for renewal for three days. An order with a shorter billing period remains available for renewal for up to three hours. The order is then deleted, and neither the order nor the same IP address can be recovered.
 {% endhint %}
 
+## Latency masking
+
+[Latency masking](latency-masking.md) matches the proxy’s TCP response time to your browser’s response time. It works with both HTTP and SOCKS5.
+
+Each slot costs $0.15 per month and covers one IP address. You can buy slots at checkout or later in the p0f and latency masking settings. To move a slot to another IP in the same order, turn off masking on the original IP and turn it on for the new one.
+
 ## Suitable use cases
 
-Most crypto exchanges, Polymarket and platforms, mass web scraping of simple sites, fast collection of public data, availability and uptime checks, SEO scraping, price monitoring on weakly protected sites, load testing of your own systems, scraping catalogs and directories, API request automation.
+Use Datacenter proxies to monitor site availability, collect public catalog data, track prices, and run load tests on your own APIs. Other use cases include working with cryptocurrency exchanges and Polymarket.
 
 ## Pros and cons of Datacenter proxies
 
 #### <mark style="color:green;">Pros:</mark>
 
 * **Wide channel in a Tier 4 data center** with the lowest possible latency
-* **Static addresses, one user only** - the IP does not change during the rental
+* Your **static IP** stays the same throughout the rental period, including any renewals.
 * **p0f and UDP support**
 * **Low price** - the most affordable option among all products
 * **Flexible rental periods** - from 3 days to a month
@@ -103,12 +109,8 @@ Most crypto exchanges, Polymarket and platforms, mass web scraping of simple sit
 
 #### <mark style="color:red;">Cons:</mark>
 
-* **Easily detected** - major geolocation databases tag them DC / Hosting; this is normal and we don't hide it
-* **Not suitable for some platforms** - certain resources block DC addresses outright (for example, the DePIN projects Grass and Gradient)
-
-{% hint style="success" %}
-Use [ISP proxies](isp-proxies.md) when you need to avoid these limitations.
-{% endhint %}
+* Geolocation databases typically label datacenter IPs as `DC` or `Hosting`.
+* Some services restrict access from datacenter IPs. Check the service’s rules before ordering.
 
 {% hint style="info" %}
 See the [setup guides](../setup-guides/getting-started.md) for proxy configuration instructions.

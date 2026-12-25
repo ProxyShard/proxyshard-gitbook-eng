@@ -18,7 +18,7 @@ Step-by-step purchase and payment guide: [Purchasing residential proxies](../../
 | Pool size                | 300,000 - 400,000 devices (= Standard)      |
 | Max connections          | 5,000                                       |
 | Max speed per order      | 75 Mbps                                     |
-| [UDP support](../about-udp/) | Available (except in the USA; [port restrictions apply](../restrictions.md)) |
+| [UDP support](../about-udp/) | Yes, with [port restrictions](../restrictions.md) |
 | [Device OS filtering](../p0f-spoofing.md) | Not available |
 | Billing                  | Day / Half-month / Month                    |
 | Price                    | **$30** / day · **$199** / week · **$399** / half-month · **$699** / month |

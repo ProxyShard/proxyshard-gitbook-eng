@@ -1,5 +1,5 @@
 ---
-description: "Software solutions for using WebRTC safely through a proxy, including ShardBrowser, Vision, and other options."
+description: "Apps for using WebRTC through a SOCKS5 proxy with UDP support, including Vision, Octo Browser, and ShardBrowser."
 icon: git-alt
 ---
 
@@ -12,12 +12,12 @@ Examples of supported software for different operating systems:
 <mark style="color:purple;">**Antidetect browsers:**</mark>
 
 * [<mark style="color:$success;">Vision</mark>](../../setup-guides/antidetect-browsers/vision-browser.md): an accessible and reliable paid browser with support for UDP, QUIC, Smart Fingerprint, and other useful features. More than 60% of teams on our website choose it.
+* [Octo Browser](https://blog.octobrowser.net/udp-proxy-support-in-octo-browser): supports UDP over SOCKS5 starting with version 3.0.6. If the proxy supports UDP, a `UDP` icon appears next to the IP address after the connection check.
+* [<mark style="color:$tint;">ShardBrowser</mark>](../shardx-launcher.md): our free, open-source browser with a wide selection of profiles and support for UDP and QUIC.
 
 {% hint style="success" %}
-Our [ISP Proxy](https://dashboard.shardx.com/en/isp-proxy) combined with [Vision](../../setup-guides/antidetect-browsers/vision-browser.md) or the free [ShardBrowser](../shardx-launcher.md) is one of the recommended setups for using UDP through a proxy. ISP Proxy also supports changing the [p0f](../p0f-spoofing.md) network fingerprint.
+For UDP traffic in [Vision](../../setup-guides/antidetect-browsers/vision-browser.md), [Octo Browser](https://blog.octobrowser.net/udp-proxy-support-in-octo-browser), or the free [ShardBrowser](../shardx-launcher.md), we recommend connecting to [ISP Proxy](https://dashboard.shardx.com/en/isp-proxy) over SOCKS5. ISP proxies also let you change the [p0f](../p0f-spoofing.md) network fingerprint.
 {% endhint %}
-
-* [<mark style="color:$tint;">ShardBrowser</mark>](../shardx-launcher.md): our free, open-source solution with a wide selection of profiles and proper UDP and QUIC support.
 
 <mark style="color:purple;">**Windows:**</mark>
 

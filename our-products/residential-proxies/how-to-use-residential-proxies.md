@@ -15,7 +15,7 @@ With [Premium Residential](premium-residential.md), you can choose a provider an
 
 If any provider will do, leave `Random` in `ISP`. Under `ISP type`, choose `Any` for any residential ISP or `Mobile` for a mobile operator. Only Premium has the `ISP type` filter.
 
-The [API provider list](../../proxyshard-api/residential/README.md) labels ISPs that offer both residential and mobile service as `both`.
+Some ISPs offer both residential and mobile internet access. The [ISP list returned by the API](https://docs.shardx.com/eng/shardx-api/residential-proxies#get-user-api-proxies-isps) labels these providers as `both`.
 
 ## When the IP changes
 
@@ -33,9 +33,9 @@ Each new connection can use a different IP. Apps can send multiple requests over
 
 ### Static IP
 
-On Premium, choose `Static IP` if the IP must stay the same throughout the session. If the device goes offline, the connection stops until it returns.
+On Premium, choose `Static IP` if you need to keep the same IP throughout the session. If the device goes offline, the connection drops and the proxy waits for that device to come back online.
 
-Suppose you set `TTL` to 30 minutes and the device disconnects after 10. With `Sticky`, the proxy can continue on another IP. With `Static IP`, you can reconnect in the same session only if the device returns within those original 30 minutes.
+Suppose the `TTL` is 30 minutes and the device goes offline after 10 minutes. In `Sticky` mode, the proxy may switch to a different IP. In `Static IP` mode, the session stays tied to the original device for the remaining 20 minutes. If the device comes back online 15 minutes into the session, you can reconnect with the same IP. If it stays offline, you cannot reconnect during this session. When the original 30 minutes are up, the proxy selects a different device for the next connection.
 
 In the [connection string](connection-string.md), `Static IP` corresponds to `-session_mode-2`. This applies for the life of the session. For one address throughout the rental period, see [ISP proxies](../isp-proxies.md) and [datacenter proxies](../datacenter-proxies.md).
 
@@ -76,7 +76,7 @@ Find `UDP` under `Connection` next to `Amount`. It works in all three session mo
 
 To use the same IP for TCP and UDP, choose `Sticky` or `Static IP` and turn on `UDP`. To send UDP traffic, choose `SOCKS5` and configure your app to use `UDP ASSOCIATE`.
 
-Error `4004` means the session device lacks UDP support. Check the [country, device, and port restrictions](../restrictions.md). Start a new session with `UDP` enabled. For manual setup, change the `sid`.
+Error `4004` means the device assigned to this session does not support UDP. Check the [city, device, and port restrictions](../restrictions.md). Start a new session with `UDP` enabled. For manual setup, change the `sid`.
 
 ## Save settings or share access
 
