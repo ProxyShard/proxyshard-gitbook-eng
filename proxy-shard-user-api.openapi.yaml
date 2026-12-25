@@ -113,7 +113,7 @@ components:
   responses:
     BadRequest:
       description: |
-        Invalid request; the reason is in `message`. Most checks answer with JSON (`ApiError`), a few answer with a plain-text body (`Content-Type: text/plain`): `Invalid proxy type`, `User don't have active order with this proxy type`, `Residential access is not set up for this account` (residential endpoints), `Addon not available for this product`, `Invalid addons_json` and the add-on quantity checks (add-on endpoints, purchase and calculation with add-ons), and errors returned by the proxy server on `signature/set` and `del-np/set`.
+        Invalid request; the reason is in `message`. Most checks answer with JSON (`ApiError`), a few answer with a plain-text body (`Content-Type: text/plain`): `Invalid proxy type`, `User don't have active order with this proxy type`, `Residential access is not set up for this account` (residential endpoints), `Addon not available for this product`, `Invalid addons_json` and the add-on quantity checks (add-on endpoints, purchase and calculation with add-ons), and errors returned by the proxy server on `signature/set`, `del-np/set` and `latency-mask/set`.
       content:
         application/json:
           schema:
@@ -209,6 +209,9 @@ components:
           type: string
           nullable: true
           description: p0f signature assigned to the IP, null when not set
+        latency_mask:
+          type: boolean
+          description: "Latency masking enabled for the IP (see `latency-mask/set`)"
       required:
         - ip
         - username
@@ -1248,12 +1251,72 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/ServerError'
+  /user/api/orders/{order_id}/latency-mask/set:
+    post:
+      tags:
+        - Datacenter & ISP Proxies
+      summary: "Set latency masking per IP"
+      description: "Only for Datacenter and ISP proxies. Turns latency masking on (`true`) or off (`false`) for one or more proxy IPs of the order. With masking on, the TCP round-trip time a website measures to the proxy matches the round-trip time to the end client, so latency-based proxy checks see no gap.\n\nTurning masking on requires the `latency_mask_slots` add-on: one slot per masked proxy. The request fails with 400 when the order has no slots or would mask more proxies than it has slots. Turning masking off is always allowed.\n\nWhen slots are bought (at purchase or later through the add-on endpoints), masking is turned on automatically for as many proxies as there are slots. Slots on the order are returned as `latency_mask_slots_*` in GET /user/api/orders/{order_id}. When slots drop at renewal, masking is removed from the proxies beyond them (sorted by IP).\n\nThe change reaches the proxy servers within a few seconds and applies to new connections. The current value is returned as `latency_mask` in GET /user/api/proxies/active. IPs that do not belong to the order are skipped and not counted in `updated`."
+      parameters:
+        - in: path
+          name: order_id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - items
+              properties:
+                items:
+                  type: array
+                  description: "Non-empty, each IP at most once."
+                  items:
+                    type: object
+                    required:
+                      - ip
+                      - value
+                    properties:
+                      ip:
+                        type: string
+                      value:
+                        type: boolean
+                        description: "`true` turns latency masking on, `false` turns it off."
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  updated:
+                    type: integer
+                    description: "Number of IPs updated"
+        '400':
+          description: "Validation error (empty items, duplicate IP, not enough slots) or not a Datacenter/ISP order"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
   /user/api/orders/{order_id}/addons/calculate:
     get:
       tags:
         - Datacenter & ISP Proxies
       summary: "Calculate add-on cost"
-      description: "Returns the price preview for purchasing additional units of a given add-on for an active datacenter/ISP order. Currently the only supported add-on key is `p0f_slots`; OS-fingerprint signature slots."
+      description: "Returns the price preview for purchasing additional units of a given add-on for an active datacenter/ISP order. Add-on keys: `p0f_slots` for OS-fingerprint signature slots and `latency_mask_slots` for latency masking slots; each is capped by the number of proxies in the order."
       parameters:
         - in: path
           name: order_id
@@ -1312,7 +1375,7 @@ paths:
         - Datacenter & ISP Proxies
       summary: Purchase an add-on
       description: |
-        Immediately charges the wallet and adds the requested number of add-on units to the order. The order must be **active**. The only currently available add-on key is `p0f_slots`.
+        Immediately charges the wallet and adds the requested number of add-on units to the order. The order must be **active**. Available add-on keys: `p0f_slots` and `latency_mask_slots`. Bought `latency_mask_slots` turn masking on automatically for as many proxies as there are slots.
         Send an `Idempotency-Key` header to make retries safe (the wallet is charged).
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -1930,6 +1993,15 @@ paths:
                       p0f_slots_next:
                         type: integer
                         description: Slots that will be active after the next renewal (capped by renewal_quantity)
+                      latency_mask_slots_available:
+                        type: integer
+                        description: "Active latency masking slots (the `latency_mask_slots` add-on)"
+                      latency_mask_slots_used:
+                        type: integer
+                        description: "Slots currently occupied by proxies with latency masking on"
+                      latency_mask_slots_next:
+                        type: integer
+                        description: "Latency masking slots after the next renewal (capped by renewal_quantity)"
                       renewal_quantity:
                         type: integer
                         description: Proxies in the next period (less than quantity if some are marked with del-np)
