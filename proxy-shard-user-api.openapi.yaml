@@ -19,7 +19,7 @@
 openapi: 3.0.3
 info:
   title: ShardX User API Billing
-  version: 1.4.4
+  version: 1.4.5
 servers:
   - url: https://user-api.shardx.com
 security:
@@ -35,17 +35,17 @@ tags:
 
       **Order info and profiles.** `GET /user/api/proxies/profile` is the order info of the package: traffic, the proxy password and login, and the package parameters (`features`). Profiles (`/user/api/proxies/profiles`) are saved proxy-string settings of the order, each with a login or IP port of its own.
 
-      **Proxy connection string.** Use the host and ports shown in your order (HTTP `8080`, SOCKS5 `1080`). For your own account, use `proxy_username` and `proxy_password` from `GET /user/api/proxies/profile`. For a sub-user, use their `username` and password. You can append `-key-value` pairs to the username, as in `mylogin-country-us-region-texas-city-dallas-sid-ab12cd34-ttl-1800`.
-      * `country` (ISO code or `any`), `region`, `city`, `isp`, `asn`: codes from the location endpoints (`/user/api/proxies/countries`, `regions`, `cities`, `isps`); a hyphen inside a value is not possible;
+      **Proxy connection string.** Use the host and ports shown in your order (HTTP `8080`, SOCKS5 `1080`). For your own account, use `proxy_username` and `proxy_password` from `GET /user/api/proxies/profile`. For a sub-user, use their own `proxy_username` and `proxy_password`. You can append `-key-value` pairs to the username, as in `mylogin-country-us-region-texas-city-dallas-sid-ab12cd34-ttl-1800`.
+      * `country` (ISO code or `any`), `region`, `city`, `isp`: codes from the location endpoints (`/user/api/proxies/countries`, `regions`, `cities`, `isps`); a hyphen inside a value is not possible;
       * `sid` identifies a Sticky session. It must match `[A-Za-z0-9_]{1,64}` and is case-sensitive. Without `sid`, each new connection may use a different IP.
       * `ttl` sets a session lifetime of 60 to 86,400 seconds. Use seconds (`-ttl-1800`) or `XhYmZs` notation (`-ttl-30m`). In the dashboard, `TTL = 0` means 24 hours.
       * For `Sticky`, the dashboard includes `sid` in the username and omits `session_mode`. The IP may change if the device goes offline. For `Static IP` on Premium, the username includes both `sid` and `-session_mode-2`. If the device goes offline, the proxy waits for it to return until the `TTL` expires. You cannot connect through this session while the device is offline.
       * On Premium, `os` selects the device OS (`windows`, `macos`, `linux`, `android`, `ios`). To use a mobile ISP, set the country and add `-type-mobile`. You can choose an ISP or network type without a region or city.
       * `-speed-medium` sets a 10 Mbps threshold and `-speed-high` sets 25 Mbps. The speed filter works with Sticky on Standard and Premium. Omit `speed` to ignore speed when selecting a device.
       * `-fallback-best` allows the closest available speed if no matching device reaches the threshold. The dashboard defaults to `Best`. For a strict threshold (`Fallback → Off`), use `-speed-medium` or `-speed-high` without `-fallback-best`. The connection then fails if no device qualifies. Without `speed`, `fallback` has no effect.
-      * `-udp` takes no value. In `Sticky`, `Rotating`, and `Static IP` modes it selects only devices with UDP support. Without the flag, devices with or without UDP qualify. In a Sticky session with `-udp`, TCP and UDP use the same exit IP. If the session device lacks UDP support, the proxy returns code `4004`.
+      * `-udp` takes no value. In `Sticky`, `Rotating`, and `Static IP` modes it selects only devices with UDP support. Without the flag, devices with or without UDP qualify. If the session device lacks UDP support, the proxy returns code `4004`.
 
-      `GET /user/api/proxies/profile` returns plan settings in `features`. Set speed in the username for an individual connection or in the `speed` field for a saved profile. Unknown keys with values are ignored. Using a profile username (`rp_…`) or IP port applies the profile settings. Resellers can rename keys and change separators via `/user/api/proxies/login-format`.
+      `GET /user/api/proxies/profile` returns plan settings in `features`. Set speed in the username for an individual connection or in the `speed` field for a saved profile. Unknown keys with values are ignored. Using a profile username or IP port applies the profile settings. Resellers can rename keys and change separators via `/user/api/proxies/login-format`.
 
       **Proxy error codes.** When the proxy refuses a connection, an HTTP client gets the status below with an empty body and two headers, `X-Error-Code` (the code) and `X-Error-Message` (its text); `407` also carries `Proxy-Authenticate: Basic realm="proxy"`. A SOCKS5 client gets the reply below (SOCKS5 has no text: use the reply and, when needed, repeat the request over HTTP to read the code). Answers of the target site itself (after `200 Connection Established` or SOCKS5 reply `00`) are passed as they are.
 
@@ -63,7 +63,7 @@ tags:
       | 3002 | 403 | `02` | Target IP address is blocked | Do not retry: private or blocked address |
       | 3003 | 403 | `02` | Target port is blocked | Use another port |
       | 3004 | 400 | `07` / `08` | Bad request | Fix the request: target address, method, headers, SOCKS5 command or address type |
-      | 4001 | 503 | `01` | No exit node for the requested location | Widen the targeting: a country instead of a city, without ISP/ASN/`type-mobile` |
+      | 4001 | 503 | `01` | No exit node for the requested location | Widen the targeting: a country instead of a city, without ISP/`type-mobile` |
       | 4002 | 503 | `01` | Exit node unavailable | Retry; for a sticky session use a new `sid` |
       | 4003 | 504 | `04` | Exit node timeout | Retry; raise the client timeout |
       | 4004 | 503 | `01` | Exit node of the session does not support UDP | Use a new `sid` for UDP |
@@ -90,6 +90,21 @@ components:
         enum:
           - standart
           - premium
+    SubUserId:
+      in: path
+      name: user_id
+      required: true
+      description: 'Sub-user id (`user_id` from the sub-user list)'
+      schema:
+        type: string
+    ProfileId:
+      in: path
+      name: profile_id
+      required: true
+      description: 'Profile UUID'
+      schema:
+        type: string
+        format: uuid
     IdempotencyKey:
       in: header
       name: Idempotency-Key
@@ -162,14 +177,14 @@ components:
             $ref: '#/components/schemas/ApiError'
     NotUpdated:
       description: |
-        If this operation is unavailable for an order, check `features_new` in `GET /user/api/proxies/profile`. Possible server messages include `Profiles are available after the order update` and `Available after the order update`.
+        If this operation is unavailable for an order, check `features_new` in `GET /user/api/proxies/profile`. Possible server messages include `Profiles are available after the order update` and `Available after the order update`. `not_found`: no such profile or sub-user.
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/ApiError'
     Refused:
       description: |
-        Validation error or the request was refused; nothing changed. `code` names the reason, `message` explains it. Codes: `validation`, `not_found`, `profiles_not_for_plan`, `profiles_off`, `profiles_full`, `profile_deleted`, `profile_other_order`, `profile_no_own_limit`, `os_off`, `isp_off`, `speed_off`, `type_off` (`<name>_off`: the parameter is off in `features`), `speed_not_in_plan`, `type_premium_only`, `type_needs_country`, `isp_not_mobile`, `order_off`, `traffic_short`, `traffic_conflict`, `rotation_too_often`, `revision_conflict`, `login_taken`, `login_format_not_allowed`; any other refusal is `rejected`. Plain-text 400: no active order of `proxy_type`.
+        Validation error or the request was refused; nothing changed. `code` names the reason, `message` explains it. Codes: `validation`, `not_found`, `profiles_not_for_plan`, `profiles_off`, `profiles_full`, `profile_deleted`, `profile_other_order`, `profile_no_own_limit`, `ip_overlap` (an address in `allowed_ips` is already in another list on the profile's port), `password_in_use` (choose another password), `include_profiles_too_many` (too many profiles in the sub-user analytics), `os_off`, `isp_off`, `speed_off`, `type_off` (`<name>_off`: the parameter is off in `features`), `speed_not_in_plan`, `type_premium_only`, `type_needs_country`, `isp_not_mobile`, `country_unknown`, `region_unknown`, `city_unknown`, `isp_unknown` (the code is not in the location lists), `order_off`, `traffic_short`, `traffic_conflict`, `rotation_too_often`, `revision_conflict`, `login_taken`, `login_format_not_allowed`, `customer_not_active`; any other refusal is `rejected`. Plain-text 400: no active order of `proxy_type`.
       content:
         application/json:
           schema:
@@ -178,6 +193,58 @@ components:
           schema:
             type: string
             example: User don't have active order with this proxy type
+    ResellerOnly:
+      description: '`reseller_only`: sub-user profiles are available to reseller accounts only'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    SubUserProfile:
+      description: 'The profile'
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              profile:
+                $ref: '#/components/schemas/Profile'
+            required:
+              - success
+              - profile
+    ProfileSaved:
+      description: 'The profile after the change. If this request created the profile, it includes `proxy_password`'
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              profile:
+                $ref: '#/components/schemas/Profile'
+            required:
+              - success
+              - profile
+    ProfilePassword:
+      description: 'The profile''s own password. `null`: the password is not known; set a new one with `POST …/password`'
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+              profile:
+                type: string
+                format: uuid
+              proxy_password:
+                type: string
+                nullable: true
+            required:
+              - success
+              - profile
     IdempotencyMismatch:
       description: The Idempotency-Key was already used with a different request
       content:
@@ -218,6 +285,28 @@ components:
         - socks_port
         - until
         - status
+    ProfileRotationResult:
+      type: object
+      required:
+        - status
+        - message
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+            - cooldown
+            - invalid_link
+            - unavailable
+        message:
+          type: string
+        sticky:
+          type: boolean
+          nullable: true
+          description: '`ok` only. `false`: a rotating profile, its IP changes on every connection anyway'
+        retry_after:
+          type: integer
+          description: '`ok` and `cooldown`: seconds until the next reset is allowed'
     ApiError:
       type: object
       properties:
@@ -835,10 +924,14 @@ components:
           enum:
             - standart
             - premium
-        login:
+        proxy_username:
           type: string
           nullable: true
-          description: Username of the profile (`rp_…`), used with the order's `proxy_password`
+          description: 'Username of the profile, 12 letters and digits. `null` if the profile connects by IP. Use it with the profile''s own `proxy_password`: the order password does not work for it.'
+        proxy_password:
+          type: string
+          nullable: true
+          description: 'The profile''s own password. `null`: the password is not known; set a new one with `POST …/password`'
         country:
           type: string
           nullable: true
@@ -895,7 +988,7 @@ components:
         connection:
           type: object
           description: |
-            How to connect: by password, `{host, http_port, socks5_port, login, auth: "password"}`; by IP, `{host, port, protocols: ["http", "socks5"], auth: "ip"}`
+            How to connect: by password, `{host, http_port, socks5_port, proxy_username, auth: "password"}`; by IP, `{host, port, protocols: ["http", "socks5"], auth: "ip"}`
           properties:
             host:
               type: string
@@ -905,7 +998,7 @@ components:
               type: integer
             port:
               type: integer
-            login:
+            proxy_username:
               type: string
             protocols:
               type: array
@@ -1005,8 +1098,86 @@ components:
         cap_bytes:
           type: string
           description: First traffic limit of the profile at creation, bytes as a decimal string; later, use `…/data/add|subtract`
+        proxy_password:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 'The profile''s own password: 1–255 bytes, no control characters. It must differ from the passwords of the order, sub-users and other profiles (`password_in_use`). If you omit it at creation, a random one is generated. A different password for an existing profile replaces the old one and closes the connections opened with it.'
       required:
         - name
+    SubUserProfileBulkRequest:
+      type: object
+      properties:
+        action:
+          type: string
+          enum:
+            - create
+            - delete
+        count:
+          type: integer
+          minimum: 1
+          maximum: 100
+          description: '`create`: number of profiles'
+        profile:
+          $ref: '#/components/schemas/ProfileRequest'
+        profiles:
+          type: array
+          minItems: 1
+          maxItems: 100
+          description: '`delete`: profile UUIDs'
+          items:
+            type: string
+            format: uuid
+      required:
+        - action
+    SubUserProfileBulkResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          description: 'All profiles were processed without refusals'
+        failed:
+          type: integer
+        profiles_left:
+          type: integer
+          nullable: true
+          description: 'How many more profiles can be created; `null` if no limit is reported'
+        results:
+          type: array
+          items:
+            type: object
+            properties:
+              profile:
+                type: string
+                format: uuid
+              result:
+                type: string
+                enum:
+                  - created
+                  - unchanged
+                  - deleted
+                  - absent
+                  - failed
+              data:
+                type: object
+                description: 'The created profile, including `proxy_username` and `proxy_password`'
+              rotation_url:
+                type: string
+                description: 'Rotation link of the created profile'
+              code:
+                type: string
+              warning_code:
+                type: string
+                description: 'The profile was created, but part of its settings was refused, for example the traffic limit'
+              message:
+                type: string
+            required:
+              - profile
+              - result
+      required:
+        - success
+        - failed
+        - results
     LoginFormat:
       type: object
       description: |
@@ -1017,9 +1188,10 @@ components:
         available:
           type: boolean
           description: '`false`: not a reseller account, or the order does not have the string format yet (`features_new` is false); there are no other fields then'
-        login:
+        proxy_username:
           type: string
           nullable: true
+          description: 'Username: the start of the username in the proxy string'
         original:
           type: boolean
           description: '`plan-…` strings are accepted (default true)'
@@ -2271,7 +2443,7 @@ paths:
 
         The API counts whole days in UTC and ignores `timezone`. Both `start` and `end` accept the same formats. Only the date is used, except that an `end` time of exactly `00:00` excludes that day. If you omit `end`, the period ends today. If you omit `start`, the period covers the seven days up to `end`.
 
-        Request counts (`requests`) are available for periods of up to 31 days. For longer periods, `overall` returns daily traffic with `requests: 0`. The maximum period for `domains` is 31 days.
+        The period of `overall` and `domains` is up to 31 days; a longer period returns `400`.
 
         Use `limit` (1–1024) and `offset` to paginate `overall` and `domains`. If you omit `limit`, `overall` returns the full period and `domains` returns up to 1024 hostnames.
 
@@ -2383,6 +2555,13 @@ paths:
           schema:
             type: string
         - in: query
+          name: include_profiles
+          required: false
+          description: 'With `true`, the statistics cover the sub-user together with its profiles. By default, traffic of the profiles is not included. With more than 127 profiles, the response is 400 `include_profiles_too_many`.'
+          schema:
+            type: boolean
+            default: false
+        - in: query
           name: limit
           required: false
           description: Page size; follow `next` / `previous` of the answer to move between pages
@@ -2454,9 +2633,9 @@ paths:
                           type: string
                         first_name:
                           type: string
-                        username:
+                        proxy_username:
                           type: string
-                          description: "Sub-user’s username. Their proxy string starts with this value."
+                          description: 'Username: the start of the username in the proxy string'
                         is_active:
                           type: boolean
                           description: "Whether the sub-user is enabled"
@@ -2515,9 +2694,9 @@ paths:
                           type: string
                         first_name:
                           type: string
-                        username:
+                        proxy_username:
                           type: string
-                          description: "Sub-user’s username. Their proxy string starts with this value."
+                          description: 'Username: the start of the username in the proxy string'
                         is_active:
                           type: boolean
                           description: "Whether the sub-user is enabled"
@@ -2680,9 +2859,9 @@ paths:
                           type: string
                         first_name:
                           type: string
-                        username:
+                        proxy_username:
                           type: string
-                          description: "Sub-user’s username. Their proxy string starts with this value."
+                          description: 'Username: the start of the username in the proxy string'
                         is_active:
                           type: boolean
                           description: "Whether the sub-user is enabled"
@@ -3342,7 +3521,7 @@ paths:
         - Residential Proxies
       summary: List profiles
       description: |
-        Lists profiles for your Standard (`standart`) or Premium (`premium`) order. To connect, use the profile username `rp_…` and the order password, or use the profile port with IP authentication. Each profile can have its own traffic limit.
+        Lists profiles for your Standard (`standart`) or Premium (`premium`) order. To connect, use the profile's username and password, or use the profile port with IP authentication. The list does not include passwords: read one with `GET /user/api/proxies/profiles/{profile_id}/password`. Each profile can have its own traffic limit.
       parameters:
         - $ref: '#/components/parameters/ProxyType'
       responses:
@@ -3388,7 +3567,7 @@ paths:
         - Residential Proxies
       summary: Create or change a profile
       description: |
-        Creates the profile with your UUID or brings it in line with the body. Repeating the same body changes nothing, so a retry is safe. A profile's port never changes. If the new address list overlaps another profile's list on this port, the request is rejected with 409: remove that address or create a new profile. Changes apply to new connections and do not affect other profiles.
+        Creates the profile with your UUID or brings it in line with the body. Repeating the same body changes nothing, so a retry is safe. When a profile is created, the response includes `proxy_password`, the profile's own password. A profile's port never changes. If the new address list overlaps another list on this port, the response is 400 `ip_overlap`: remove that address or create a new profile. Changes apply to new connections and do not affect other profiles.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
         - in: path
@@ -3414,19 +3593,7 @@ paths:
               udp: true
       responses:
         '200':
-          description: The profile after the change
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  success:
-                    type: boolean
-                  profile:
-                    $ref: '#/components/schemas/Profile'
-                required:
-                  - success
-                  - profile
+          $ref: '#/components/responses/ProfileSaved'
         '400':
           $ref: '#/components/responses/Refused'
         '401':
@@ -3435,7 +3602,7 @@ paths:
           $ref: '#/components/responses/NotUpdated'
         '409':
           description: |
-            If the response includes `idempotency_state`, check the operation associated with the same `Idempotency-Key`. If `allowed_ips` overlaps another profile’s list on this port, remove the conflicting address or subnet, or create a new profile.
+            If the response includes `idempotency_state`, check the operation associated with the same `Idempotency-Key`.
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
@@ -3472,6 +3639,63 @@ paths:
                 required:
                   - success
                   - message
+        '400':
+          $ref: '#/components/responses/Refused'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotUpdated'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /user/api/proxies/profiles/{profile_id}/password:
+    get:
+      tags:
+        - Residential Proxies
+      summary: 'Get the profile''s password'
+      parameters:
+        - $ref: '#/components/parameters/ProfileId'
+        - $ref: '#/components/parameters/ProxyType'
+      responses:
+        '200':
+          $ref: '#/components/responses/ProfilePassword'
+        '400':
+          $ref: '#/components/responses/Refused'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotUpdated'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+    post:
+      tags:
+        - Residential Proxies
+      summary: 'Set a new profile password'
+      description: |
+        Sets the given password or, without `proxy_password`, generates a random one. The previous password stops working and the connections opened with it are closed. Other profiles and the order password are not affected.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/ProfileId'
+        - $ref: '#/components/parameters/ProxyType'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                proxy_password:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+      responses:
+        '200':
+          $ref: '#/components/responses/ProfilePassword'
         '400':
           $ref: '#/components/responses/Refused'
         '401':
@@ -3633,13 +3857,396 @@ paths:
           $ref: '#/components/responses/TemporaryError'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /user/api/proxies/sub-user/{user_id}/profiles:
+    get:
+      tags:
+        - Residential Proxies
+      summary: 'List a sub-user''s profiles (resellers)'
+      description: |
+        Lists the profiles of a sub-user. Available to resellers only; other accounts get 403 `reseller_only`. A sub-user's profile works like a profile of your order: it has its own username and password or a port with IP authentication, a rotation link, and its own traffic limit inside the sub-user's limit. Every byte is counted against the profile, the sub-user and your package. Connections and speed are shared: the sub-user's limits cover the sub-user and all its profiles together. `total` is the number of matching profiles, `profiles_left` is how many more can be created (`null` if no limit is reported).
+      parameters:
+        - $ref: '#/components/parameters/SubUserId'
+        - $ref: '#/components/parameters/ProxyType'
+        - in: query
+          name: search
+          required: false
+          description: 'Part of the profile name or username, case-insensitive, up to 128 characters'
+          schema:
+            type: string
+        - in: query
+          name: offset
+          required: false
+          description: 'Number of profiles to skip'
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - in: query
+          name: limit
+          required: false
+          description: 'Page size'
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+      responses:
+        '200':
+          description: 'A page of the sub-user''s profiles'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  count:
+                    type: integer
+                  total:
+                    type: integer
+                  offset:
+                    type: integer
+                  limit:
+                    type: integer
+                    nullable: true
+                  profiles_left:
+                    type: integer
+                    nullable: true
+                  profiles:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Profile'
+                required:
+                  - success
+                  - count
+                  - total
+                  - profiles
+        '400':
+          $ref: '#/components/responses/Refused'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ResellerOnly'
+        '404':
+          $ref: '#/components/responses/NotUpdated'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+  /user/api/proxies/sub-user/{user_id}/profiles/bulk:
+    post:
+      tags:
+        - Residential Proxies
+      summary: 'Create or delete a sub-user''s profiles in one request (resellers)'
+      description: |
+        `create`: creates `count` profiles (1–100) with the settings from `profile`, as in the profile `PUT`. Names are `name 1`, `name 2` and so on; a single profile gets just `name`. If there is not enough room, the response is 409 `profiles_full` with `profiles_left`, and no profile is created. With the same Idempotency-Key, a retry returns the same profiles (`unchanged`); without the key, every request creates new ones. Each created profile comes with its `proxy_password` and `rotation_url`. `delete`: deletes up to 100 profiles by UUID; a missing profile gives `absent`. Each profile has its own result.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/SubUserId'
+        - $ref: '#/components/parameters/ProxyType'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubUserProfileBulkRequest'
+            example:
+              action: create
+              count: 10
+              profile:
+                name: shop
+                country: us
+                sticky: true
+      responses:
+        '200':
+          description: 'Result for each profile'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubUserProfileBulkResponse'
+        '400':
+          $ref: '#/components/responses/Refused'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ResellerOnly'
+        '404':
+          $ref: '#/components/responses/NotUpdated'
+        '409':
+          description: '`profiles_full`: not enough room for the new profiles'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /user/api/proxies/sub-user/{user_id}/profiles/{profile_id}:
+    get:
+      tags:
+        - Residential Proxies
+      summary: 'Get a sub-user''s profile (resellers)'
+      parameters:
+        - $ref: '#/components/parameters/SubUserId'
+        - $ref: '#/components/parameters/ProfileId'
+        - $ref: '#/components/parameters/ProxyType'
+      responses:
+        '200':
+          $ref: '#/components/responses/SubUserProfile'
+        '400':
+          $ref: '#/components/responses/Refused'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ResellerOnly'
+        '404':
+          $ref: '#/components/responses/NotUpdated'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+    put:
+      tags:
+        - Residential Proxies
+      summary: 'Create or change a sub-user''s profile (resellers)'
+      description: |
+        Works like `PUT /user/api/proxies/profiles/{profile_id}`, but for a sub-user. `allowed_ips` enables IP authentication, `proxy_password` sets the password, and `cap_bytes` sets the profile's own traffic limit inside the sub-user's limit. When the profile is created, the response includes its `proxy_password`. For profiles created before own limits were available, `cap_bytes` returns 400 `profile_no_own_limit`.
+      parameters:
+        - $ref: '#/components/parameters/SubUserId'
+        - $ref: '#/components/parameters/ProfileId'
+        - $ref: '#/components/parameters/ProxyType'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileRequest'
+            example:
+              name: shop-us
+              country: us
+              sticky: true
+              ttl_secs: 1800
+              cap_bytes: '1073741824'
+      responses:
+        '200':
+          $ref: '#/components/responses/ProfileSaved'
+        '400':
+          $ref: '#/components/responses/Refused'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ResellerOnly'
+        '404':
+          $ref: '#/components/responses/NotUpdated'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    delete:
+      tags:
+        - Residential Proxies
+      summary: 'Delete a sub-user''s profile (resellers)'
+      parameters:
+        - $ref: '#/components/parameters/SubUserId'
+        - $ref: '#/components/parameters/ProfileId'
+        - $ref: '#/components/parameters/ProxyType'
+      responses:
+        '200':
+          description: 'Profile deleted'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccess'
+        '400':
+          $ref: '#/components/responses/Refused'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ResellerOnly'
+        '404':
+          $ref: '#/components/responses/NotUpdated'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /user/api/proxies/sub-user/{user_id}/profiles/{profile_id}/password:
+    get:
+      tags:
+        - Residential Proxies
+      summary: 'Get the password of a sub-user''s profile (resellers)'
+      parameters:
+        - $ref: '#/components/parameters/SubUserId'
+        - $ref: '#/components/parameters/ProfileId'
+        - $ref: '#/components/parameters/ProxyType'
+      responses:
+        '200':
+          $ref: '#/components/responses/ProfilePassword'
+        '400':
+          $ref: '#/components/responses/Refused'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ResellerOnly'
+        '404':
+          $ref: '#/components/responses/NotUpdated'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+    post:
+      tags:
+        - Residential Proxies
+      summary: 'Set a new password for a sub-user''s profile (resellers)'
+      description: |
+        Sets the given password or, without `proxy_password`, generates a random one. Connections opened with the previous password are closed.
+      parameters:
+        - $ref: '#/components/parameters/SubUserId'
+        - $ref: '#/components/parameters/ProfileId'
+        - $ref: '#/components/parameters/ProxyType'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                proxy_password:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+      responses:
+        '200':
+          $ref: '#/components/responses/ProfilePassword'
+        '400':
+          $ref: '#/components/responses/Refused'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ResellerOnly'
+        '404':
+          $ref: '#/components/responses/NotUpdated'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /user/api/proxies/sub-user/{user_id}/profiles/{profile_id}/rotation:
+    post:
+      tags:
+        - Residential Proxies
+      summary: 'Issue the rotation link of a sub-user''s profile (resellers)'
+      parameters:
+        - $ref: '#/components/parameters/SubUserId'
+        - $ref: '#/components/parameters/ProfileId'
+        - $ref: '#/components/parameters/ProxyType'
+      responses:
+        '200':
+          $ref: '#/components/responses/SubUserProfile'
+        '400':
+          $ref: '#/components/responses/Refused'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ResellerOnly'
+        '404':
+          $ref: '#/components/responses/NotUpdated'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+    delete:
+      tags:
+        - Residential Proxies
+      summary: 'Revoke the rotation link of a sub-user''s profile (resellers)'
+      parameters:
+        - $ref: '#/components/parameters/SubUserId'
+        - $ref: '#/components/parameters/ProfileId'
+        - $ref: '#/components/parameters/ProxyType'
+      responses:
+        '200':
+          $ref: '#/components/responses/SubUserProfile'
+        '400':
+          $ref: '#/components/responses/Refused'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ResellerOnly'
+        '404':
+          $ref: '#/components/responses/NotUpdated'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+  /user/api/proxies/sub-user/{user_id}/profiles/{profile_id}/data/{op}:
+    post:
+      tags:
+        - Residential Proxies
+      summary: 'Add or subtract traffic of a sub-user''s profile limit (resellers)'
+      description: |
+        Changes the profile's own traffic limit inside the sub-user's limit (the first change creates it). Traffic is still taken from the sub-user and your package. With the same Idempotency-Key, a retry does not change the limit twice.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/SubUserId'
+        - $ref: '#/components/parameters/ProfileId'
+        - in: path
+          name: op
+          required: true
+          description: '`add` or `subtract` (anything else gives 404)'
+          schema:
+            type: string
+            enum:
+              - add
+              - subtract
+        - $ref: '#/components/parameters/ProxyType'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Either `data` or `data_bytes` is required; `data_bytes` takes precedence.
+              properties:
+                data:
+                  type: number
+                  format: double
+                  minimum: 0.01
+                  maximum: 100000
+                  description: Amount in GB (1 GB = 1 073 741 824 bytes), up to 2 decimal places
+                data_bytes:
+                  type: integer
+                  format: int64
+                  description: Amount in bytes, up to 100 000 GB
+      responses:
+        '200':
+          $ref: '#/components/responses/SubUserProfile'
+        '400':
+          $ref: '#/components/responses/Refused'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ResellerOnly'
+        '404':
+          $ref: '#/components/responses/NotUpdated'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /user/api/rotate/{token}:
     get:
       tags:
         - Residential Proxies
       summary: Rotate a profile's IP by its public link
       description: |
-        The public link from `POST /user/api/proxies/profiles/{profile_id}/rotation`; no API key is needed: the token is the only key, so keep it secret. The profile's sticky session gets a new IP; open connections of the profile reconnect. Not more than once a second per link. `POST` does the same.
+        The public link from `POST /user/api/proxies/profiles/{profile_id}/rotation`; no API key is needed: the token is the only key, so keep it secret. In a browser it opens a page; with `Accept: application/json` (and no `text/html`) it returns JSON. At most once a minute per profile. `POST` does the same.
       security: []
       parameters:
         - in: path
@@ -3650,26 +4257,46 @@ paths:
             minLength: 43
             maxLength: 43
       responses:
-        '204':
-          description: The IP will change
+        '200':
+          description: 'Reset accepted (`status` is `ok`). A sticky profile gets a new IP: its open connections reconnect within a few seconds. A rotating profile changes its IP on every new connection anyway, so nothing is changed (`sticky` is `false`). `retry_after`: seconds until the next reset is allowed.'
+          content:
+            text/html:
+              schema:
+                type: string
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileRotationResult'
         '404':
-          description: '`Rotation link not found` (unknown or revoked link)'
+          description: '`invalid_link`: the link is unknown, revoked or reissued, or the profile is deleted'
           content:
+            text/html:
+              schema:
+                type: string
             application/json:
               schema:
-                $ref: '#/components/schemas/ApiError'
+                $ref: '#/components/schemas/ProfileRotationResult'
         '429':
-          description: '`Not more than once a second` (also after too many unknown links from one address)'
+          description: '`cooldown`: less than a minute has passed since the last reset of this profile (each profile has its own counter), or too many unknown links came from one address. `retry_after` and the `Retry-After` header say in how many seconds a reset is allowed again.'
+          headers:
+            Retry-After:
+              schema:
+                type: integer
           content:
+            text/html:
+              schema:
+                type: string
             application/json:
               schema:
-                $ref: '#/components/schemas/ApiError'
+                $ref: '#/components/schemas/ProfileRotationResult'
         '503':
-          description: '`Rotation is temporarily unavailable`; retry'
+          description: '`unavailable`: the reset service is not responding; retry in a minute'
           content:
+            text/html:
+              schema:
+                type: string
             application/json:
               schema:
-                $ref: '#/components/schemas/ApiError'
+                $ref: '#/components/schemas/ProfileRotationResult'
     post:
       tags:
         - Residential Proxies
@@ -3685,26 +4312,46 @@ paths:
             minLength: 43
             maxLength: 43
       responses:
-        '204':
-          description: The IP will change
+        '200':
+          description: 'Reset accepted (`status` is `ok`). A sticky profile gets a new IP: its open connections reconnect within a few seconds. A rotating profile changes its IP on every new connection anyway, so nothing is changed (`sticky` is `false`). `retry_after`: seconds until the next reset is allowed.'
+          content:
+            text/html:
+              schema:
+                type: string
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileRotationResult'
         '404':
-          description: '`Rotation link not found`'
+          description: '`invalid_link`: the link is unknown, revoked or reissued, or the profile is deleted'
           content:
+            text/html:
+              schema:
+                type: string
             application/json:
               schema:
-                $ref: '#/components/schemas/ApiError'
+                $ref: '#/components/schemas/ProfileRotationResult'
         '429':
-          description: '`Not more than once a second`'
+          description: '`cooldown`: less than a minute has passed since the last reset of this profile (each profile has its own counter), or too many unknown links came from one address. `retry_after` and the `Retry-After` header say in how many seconds a reset is allowed again.'
+          headers:
+            Retry-After:
+              schema:
+                type: integer
           content:
+            text/html:
+              schema:
+                type: string
             application/json:
               schema:
-                $ref: '#/components/schemas/ApiError'
+                $ref: '#/components/schemas/ProfileRotationResult'
         '503':
-          description: '`Rotation is temporarily unavailable`'
+          description: '`unavailable`: the reset service is not responding; retry in a minute'
           content:
+            text/html:
+              schema:
+                type: string
             application/json:
               schema:
-                $ref: '#/components/schemas/ApiError'
+                $ref: '#/components/schemas/ProfileRotationResult'
   /health:
     get:
       tags:

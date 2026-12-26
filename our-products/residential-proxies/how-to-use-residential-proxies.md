@@ -74,7 +74,7 @@ Find `UDP` under `Connection` next to `Amount`. It works in all three session mo
 * Enable `UDP` before clicking `Generate proxy` to select only devices with UDP support. The username will include `-udp`.
 * Leave it off to allow any matching device, whether or not it supports UDP.
 
-To use the same IP for TCP and UDP, choose `Sticky` or `Static IP` and turn on `UDP`. To send UDP traffic, choose `SOCKS5` and configure your app to use `UDP ASSOCIATE`.
+To send UDP traffic, choose `SOCKS5` and configure your app to use `UDP ASSOCIATE`.
 
 Error `4004` means the device assigned to this session does not support UDP. Check the [city, device, and port restrictions](../restrictions.md). Start a new session with `UDP` enabled. For manual setup, change the `sid`.
 

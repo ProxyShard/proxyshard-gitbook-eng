@@ -52,7 +52,7 @@ Change the fields in `Configuration`, click `Generate proxy` again, and copy the
 
 The dashboard generates the ID after `-sid-`. Reuse the saved string to reconnect to the same session. Setting `TTL` to `0` sets the session duration to 24 hours. If the device goes offline sooner, the IP can change in `Sticky` mode.
 
-If your username starts with `rp_`, change the settings in the [profile](profiles.md). The connection string will stay the same.
+If you connect with a profile username, change the settings in the [profile](profiles.md). The connection string will stay the same.
 
 ## Choose an ISP and OS on Premium
 
@@ -103,9 +103,16 @@ Your app must support `UDP ASSOCIATE`. Error `4004` means the device assigned to
 
 ## Parameters for integrations
 
-The dashboard string includes the username and password. The API returns them in [order details](https://docs.shardx.com/eng/shardx-api/residential-proxies#get-user-api-proxies-profile) as `proxy_username` and `proxy_password`. For a [sub-user](users.md), use their `username` and `proxy_password`. Keep the API key out of the connection string.
+The dashboard string includes the username and password. The API returns them in [order details](https://docs.shardx.com/eng/shardx-api/residential-proxies#get-user-api-proxies-profile) as `proxy_username` and `proxy_password`. For a [sub-user](users.md), use their own `proxy_username` and `proxy_password`. Keep the API key out of the connection string.
 
 In the standard format, append each parameter to the username as `-key-value`. Values cannot contain hyphens. To specify just the country, append `-country-us`.
+
+Each order, sub-user and profile has its own username. You can use the username of an order or a sub-user instead of `plan-premium` at the start of the string: the password identifies the package. Both strings below connect in the same way. Only reseller accounts can turn off strings that start with `plan-…`.
+
+```text
+relay-eu.shardx.com:8080:plan-premium-country-us-sid-demo01:aaaBBBccc123
+relay-eu.shardx.com:8080:k2Hd8sLq0aZp-country-us-sid-demo01:aaaBBBccc123
+```
 
 The session ID `sid` is 1–64 characters long. Use Latin letters, digits, and underscores. IDs are case-sensitive, so `shop01` and `Shop01` identify different sessions. To reuse a session, keep the same `sid` and settings.
 

@@ -44,7 +44,9 @@ In the main proxy generator, `Static` corresponds to [Static IP](how-to-use-resi
 
 ## Connect with a username and password
 
-Under `Access`, select `Login and password` and click `Create`. Connect with the profile username (for example, `rp_…`) and the order password. Leave the location and session mode out of the username.
+Under `Access`, select `Login and password` and click `Create`. Each profile has its own username and password. The order password does not work for it, so you can share one profile without exposing the rest. The password appears right after you create the profile, and you can copy it later from the profile list. Leave the location and session mode out of the username.
+
+To change the password, click `New password`. The old password stops working immediately, and the profile's open connections close.
 
 ## IP authentication
 
@@ -99,7 +101,7 @@ In `Rotating` mode, shown in the screenshot, the proxy selects an IP for each ne
 Anyone with the link can change the profile's IP. If you shared it by mistake, click `Reissue`. This creates a new link and disables the old one.
 {% endhint %}
 
-Use the link at most once per second.
+Use the link at most once a minute. Each profile has its own counter.
 
 ## Manage profiles with the ShardX API
 
@@ -129,7 +131,7 @@ Content-Type: application/json
 
 On success, the API returns `200`. Check `profile.connection.auth` for the authentication method.
 
-* `password`. Use `host`, `login`, and either `http_port` or `socks5_port` from `profile.connection`. Use the order’s `proxy_password` as the password.
+* `password`. Use the profile's `proxy_username` and `proxy_password`. Take the host and either `http_port` or `socks5_port` from `connection`. The profile list includes the same details. You can also [get the password](https://docs.shardx.com/eng/shardx-api/residential-proxies#get-user-api-proxies-profiles-profile_id-password) separately or [change it](https://docs.shardx.com/eng/shardx-api/residential-proxies#post-user-api-proxies-profiles-profile_id-password). To set your own password, include `proxy_password` in the request.
 * `ip`. To connect without a password, include `"allowed_ips": ["203.0.113.7"]` in the request, replacing the example address with your public IP. Connect using `host` and `port` from `profile.connection`.
 
 To [filter by speed](how-to-use-residential-proxies.md), set `"sticky": true` and pass `"speed": "medium"` or `"speed": "high"`. If a lower speed is acceptable, add `"fallback": "best"`. For `Static IP` on Premium, set `"session_mode": 2` with `"sticky": true`. On Premium, the `os` filter works in both `Sticky` and `Rotating` modes.
@@ -171,17 +173,19 @@ To [revoke the link](https://docs.shardx.com/eng/shardx-api/residential-proxies#
 | `401` | `{"success":false,"message":"Invalid API key"}` | Check the key in the `Authorization: Bearer <API_KEY>` header. |
 | `502` | `{"success":false,"message":"Temporarily unavailable, retry later"}` | Retry the `PUT` request later with the same UUID and settings. |
 
-For a `400` response in JSON, check `code`. For example, `speed_off` means that the speed filter is unavailable for this order. Remove `speed` and `fallback` from the request.
+For a `400` response in JSON, check `code`. For example, `speed_off` means that the speed filter is unavailable for this order. Remove `speed` and `fallback` from the request. For `ip_overlap`, remove from `allowed_ips` the address or subnet that is already used in another list on the same port, or create a new profile. Editing the list keeps the port unchanged. For `password_in_use`, choose another password.
 
-For `409`, check `idempotency_state`. The value `in_progress` means the operation is still running. For `unknown`, check the result in the profile list first. If you have an address conflict when editing `allowed_ips`, remove the address or subnet that overlaps with another profile on the same port. Editing the list keeps the port unchanged.
+For `409`, check `idempotency_state`. The value `in_progress` means the operation is still running. For `unknown`, check the result in the profile list first.
 
 **Using an IP rotation link**
 
 | HTTP | Example response | What to do |
 | --- | --- | --- |
-| `404` | `{"success":false,"message":"Rotation link not found"}` | Check `rotation.url` in the profile list. Someone may have reissued or revoked the link. |
-| `429` | `{"success":false,"message":"Not more than once a second"}` | Allow at least one second between requests to the same link. Check whether multiple apps are calling it at once. |
-| `503` | `{"success":false,"message":"Rotation is temporarily unavailable"}` | IP rotation is temporarily unavailable. Try the same link again later. |
+| `404` | `{"status":"invalid_link","message":"This reset link is not valid"}` | Check `rotation.url` in the profile list. Someone may have reissued or revoked the link. |
+| `429` | `{"status":"cooldown","message":"The profile was reset too recently. Please wait before trying again.","retry_after":42}` | At least one minute must pass between IP changes of the same profile. `retry_after` shows how many seconds are left. Check whether multiple apps are calling the link at once. |
+| `503` | `{"status":"unavailable","message":"Reset service is not responding"}` | IP rotation is temporarily unavailable. Try the same link again in a minute. |
+
+The link opens a page in a browser. To get JSON as in the table, send the `Accept: application/json` header.
 
 If your app can’t connect to the HTTP proxy, check the `X-Error-Code` and `X-Error-Message` headers. A `407` response with code `1004` means no traffic is left. Check the remaining traffic on the order and the profile’s limit.
 
