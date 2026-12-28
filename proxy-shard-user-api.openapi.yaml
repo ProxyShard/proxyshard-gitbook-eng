@@ -23,9 +23,9 @@ tags:
       * `ttl` sets a session lifetime of 60 to 86,400 seconds. Use seconds (`-ttl-1800`) or `XhYmZs` notation (`-ttl-30m`). In the dashboard, `TTL = 0` means 24 hours.
       * For `Sticky`, the dashboard includes `sid` in the username and omits `session_mode`. The IP may change if the device goes offline. For `Static IP` on Premium, the username includes both `sid` and `-session_mode-2`. If the device goes offline, the proxy waits for it to return until the `TTL` expires. You cannot connect through this session while the device is offline.
       * On Premium, `os` selects the device OS (`windows`, `macos`, `linux`, `android`, `ios`). To use a mobile ISP, set the country and add `-type-mobile`. You can choose an ISP or network type without a region or city.
-      * `-speed-medium` sets a 10 Mbps threshold and `-speed-high` sets 25 Mbps. The speed filter works with Sticky on Standard and Premium. Omit `speed` to ignore speed when selecting a device.
+      * `-speed-medium` sets a 10 Mbps threshold and `-speed-high` sets 25 Mbps. The speed filter works with Sticky on Standard and Premium. Without `sid` (`Rotating`), `speed` and `fallback` have no effect. Omit `speed` to ignore speed when selecting a device.
       * `-fallback-best` allows the closest available speed if no matching device reaches the threshold. The dashboard defaults to `Best`. For a strict threshold (`Fallback → Off`), use `-speed-medium` or `-speed-high` without `-fallback-best`. The connection then fails if no device qualifies. Without `speed`, `fallback` has no effect.
-      * `-udp` takes no value. In `Sticky`, `Rotating`, and `Static IP` modes it selects only devices with UDP support. Without the flag, devices with or without UDP qualify. If the session device lacks UDP support, the proxy returns code `4004`.
+      * `-udp` takes no value. In `Sticky` and `Static IP` modes it selects only devices with UDP support. Without `sid` (`Rotating`) the flag has no effect. Without the flag, devices with or without UDP qualify. If the session device lacks UDP support, the proxy returns code `4004`.
 
       `GET /user/api/proxies/profile` returns plan settings in `features`. Set speed in the username for an individual connection or in the `speed` field for a saved profile. Unknown keys with values are ignored. Using a profile username or IP port applies the profile settings. Resellers can rename keys and change separators via `/user/api/proxies/login-format`.
 
@@ -947,7 +947,7 @@ components:
             - 2
         udp:
           type: boolean
-          description: 'With `true`, only devices supporting UDP qualify. With `false`, UDP support is not checked.'
+          description: 'With `true`, only devices supporting UDP qualify. With `false`, UDP support is not checked. Takes effect only with `sticky: true`.'
         speed:
           type: string
           nullable: true
@@ -1022,7 +1022,7 @@ components:
     ProfileRequest:
       type: object
       description: |
-        Profile settings follow the proxy string parameters. On `premium`, `os` works with Rotating and Sticky. The `session_mode` field requires `premium` and `sticky: true`. The `speed` field requires `sticky: true`. For `type: mobile`, use `premium` and specify a country. The API ignores unknown fields and `null` values and rejects parameters disabled in `features` with `<name>_off`.
+        Profile settings follow the proxy string parameters. On `premium`, `os` works with Rotating and Sticky. The `session_mode` field requires `premium` and `sticky: true`. The `speed`, `fallback`, and `udp: true` settings require `sticky: true`; otherwise the API returns `400`. For `type: mobile`, use `premium` and specify a country. The API ignores unknown fields and `null` values and rejects parameters disabled in `features` with `<name>_off`.
       properties:
         name:
           type: string
@@ -1057,13 +1057,13 @@ components:
             - 2
         speed:
           type: string
-          description: 'Use `medium` for at least 10 Mbps or `high` for at least 25 Mbps. Omit this field to ignore speed.'
+          description: 'Use `medium` for at least 10 Mbps or `high` for at least 25 Mbps. Omit this field to ignore speed. Only with `sticky: true`.'
           enum:
             - medium
             - high
         fallback:
           type: string
-          description: 'With `best`, the proxy chooses the closest available speed if no device meets the threshold. For `speed: high`, it picks 17 Mbps from 12 and 17 Mbps. Without `speed`, this setting has no effect.'
+          description: 'With `best`, the proxy chooses the closest available speed if no device meets the threshold. For `speed: high`, it picks 17 Mbps from 12 and 17 Mbps. Without `speed`, this setting has no effect. Only with `sticky: true`.'
           enum:
             - best
         type:
@@ -1074,7 +1074,7 @@ components:
           description: '`mobile`: a mobile ISP of the place (`-type-mobile`); `resi` or absent: any ISP'
         udp:
           type: boolean
-          description: 'With `true`, select only devices with UDP support. With `false`, devices with or without UDP qualify.'
+          description: 'With `true`, select only devices with UDP support. With `false`, devices with or without UDP qualify. `true` is accepted only with `sticky: true`.'
         allowed_ips:
           type: array
           items:

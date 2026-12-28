@@ -91,7 +91,7 @@ If the device goes offline, the session stays linked to that device until the `T
 
 ## Request UDP support
 
-Under `Connection`, select `Protocol → SOCKS5`, turn on `UDP`, and click `Generate proxy`. The username will end in `-udp`. In any session mode, enabling this switch restricts the selection to devices that support UDP. If you leave it off, the selected device may or may not support UDP.
+Under `Connection`, select `Protocol → SOCKS5`, turn on `UDP`, and click `Generate proxy`. The username will end in `-udp`. In `Sticky` and `Static IP`, enabling this switch restricts the selection to devices that support UDP. If you leave it off, the selected device may or may not support UDP. In `Rotating`, the `-udp` flag has no effect.
 
 Example for Premium with `Static IP`, Comcast in the US, and `Device OS → Windows`.
 

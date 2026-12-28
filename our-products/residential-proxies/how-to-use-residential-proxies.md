@@ -41,7 +41,7 @@ In the [connection string](connection-string.md), `Static IP` corresponds to `-s
 
 ## Speed and Fallback
 
-On Standard and Premium, `Speed` sets a speed threshold for selecting devices. The order's maximum speed stays the same.
+On Standard and Premium, `Speed` sets a speed threshold for selecting devices. The order's maximum speed stays the same. Speed selection works in `Sticky` and `Static IP`. In `Rotating`, every connection gets a new IP, so `speed` and `fallback` in the username have no effect.
 
 | Speed | How the proxy selects a device |
 | --- | --- |
@@ -69,7 +69,7 @@ If 10 Mbps is enough, choose `Medium` and `Fallback → Off`. Both the 12 and 17
 
 ## UDP toggle
 
-Find `UDP` under `Connection` next to `Amount`. It works in all three session modes, including `Static IP` on Premium.
+Find `UDP` under `Connection` next to `Amount`. It is available in `Sticky` and in `Static IP` on Premium. In `Rotating`, every connection gets a new IP, so the `-udp` flag has no effect and UDP support is not checked.
 
 * Enable `UDP` before clicking `Generate proxy` to select only devices with UDP support. The username will include `-udp`.
 * Leave it off to allow any matching device, whether or not it supports UDP.
