@@ -1,25 +1,7 @@
-# ============================================================================
-# ShardX User API: OpenAPI 3.0.3.
-#
-# ИСТОЧНИК ПРАВДЫ по публичному API. Раньше спека жила только в GitBook
-# (docs.shardx.com/proxyshard-api/*), из-за чего расходилась с кодом
-# незаметно: ответы ручек уже отдавали message и proxy_password, а спека
-# продолжала обещать старую форму.
-#
-# Правила:
-#   * добавил/изменил ручку в services/user-api - правь этот файл в ТОМ ЖЕ
-#     коммите;
-#   * теги = страницы в GitBook, менять их имена без нужды не стоит;
-#   * после мержа залить файл в GitBook (OpenAPI-спека проекта), иначе
-#     клиенты снова увидят устаревшее.
-#
-# Проверка перед заливкой:
-#   python -m openapi_spec_validator services/user-api/openapi.yaml
-# ============================================================================
 openapi: 3.0.3
 info:
   title: ShardX User API Billing
-  version: 1.4.5
+  version: 1.4.7
 servers:
   - url: https://user-api.shardx.com
 security:
@@ -214,7 +196,7 @@ components:
               - success
               - profile
     ProfileSaved:
-      description: 'The profile after the change. If this request created the profile, it includes `proxy_password`'
+      description: 'The profile after the change, with its `proxy_password` (`null` if the password is not known)'
       content:
         application/json:
           schema:
@@ -672,10 +654,10 @@ components:
           type: string
         start:
           type: string
-          format: date-time
+          description: 'First day of the period, `YYYY-MM-DD` (UTC)'
         end:
           type: string
-          format: date-time
+          description: 'Last day of the period, included, `YYYY-MM-DD` (UTC)'
         results:
           type: array
           items:
@@ -712,6 +694,9 @@ components:
       nullable: true
       description: Sub-user quota state AFTER the operation (`null` when it is not known)
       properties:
+        proxy_username:
+          type: string
+          description: 'Login: the start of the proxy string''s username'
         proxy_password:
           type: string
         data:
@@ -725,7 +710,7 @@ components:
         data_remain:
           type: integer
           format: int64
-          description: Remaining bytes (may be negative on overdraft)
+          description: 'Remaining bytes; negative on overdraft. The overdraft is deducted from the next top-up'
     PlaceRef:
       type: object
       description: Parent place of an entry
@@ -1951,6 +1936,7 @@ paths:
                     type: boolean
                   message:
                     type: string
+                    description: '`Auto renewal enabled successfully` or `Auto renewal disabled successfully`, by the value that was set'
         '400':
           description: Invalid product for this operation
           content:
@@ -2380,7 +2366,7 @@ paths:
                     description: Total allocated data in bytes
                   data_remain:
                     type: integer
-                    description: Remaining data in bytes
+                    description: 'Remaining bytes; negative on overdraft. The overdraft is deducted from the next top-up'
                   data_spent:
                     type: integer
                     description: Consumed data in bytes
@@ -2439,7 +2425,11 @@ paths:
         * `domains`: traffic and requests per destination hostname over the period;
         * `connections`: connections open right now (no period).
 
-        By default only the account's own traffic is counted. Pass `include_sub_users=true` to add every sub-user of the account.
+        By default, only traffic of the account's own login is counted. Pass `include_sub_users=true` to get the statistics of the whole account in one request: the account itself, its profiles, all sub-users and all profiles of the sub-users. Traffic of deleted sub-users and profiles is counted too. You don't need to list the sub-users, and the number of sub-users and profiles is not limited.
+
+        Example requests:
+        * the whole account: `GET /user/api/proxies/analytics/overall?proxy_type=premium&start=2026-12-01&end=2026-12-27&include_sub_users=true`;
+        * one sub-user with its profiles: `GET /user/api/proxies/sub-user/{user_id}/analytics/overall?proxy_type=premium&start=2026-12-01&end=2026-12-27&include_profiles=true`.
 
         The API counts whole days in UTC and ignores `timezone`. Both `start` and `end` accept the same formats. Only the date is used, except that an `end` time of exactly `00:00` excludes that day. If you omit `end`, the period ends today. If you omit `start`, the period covers the seven days up to `end`.
 
@@ -2463,25 +2453,25 @@ paths:
         - in: query
           name: start
           required: false
-          description: Inclusive start of the window (ISO 8601, `YYYY-MM-DD HH:MM:SS` or Unix timestamp). Ignored for `connections`.
+          description: 'First day of the period, included. Formats: `YYYY-MM-DD`, `DD-MM-YYYY`, ISO 8601, `YYYY-MM-DD HH:MM:SS` or a Unix timestamp in seconds. By default, the period covers the seven days up to `end`. Ignored for `connections`.'
           schema:
             type: string
         - in: query
           name: end
           required: false
-          description: Exclusive end of the window; defaults to now. Ignored for `connections`.
+          description: 'Last day of the period, included. Accepts the same formats as `start`; a time of exactly `00:00` excludes that day. Defaults to today (UTC). Ignored for `connections`.'
           schema:
             type: string
         - in: query
           name: timezone
           required: false
-          description: IANA timezone for bucket boundaries, UTC by default
+          description: 'Accepted but ignored: days are counted in UTC'
           schema:
             type: string
         - in: query
           name: include_sub_users
           required: false
-          description: Count the account together with all of its sub-users (false by default)
+          description: 'Count the whole account: the account itself, its profiles, all of its sub-users and their profiles, including deleted ones (false by default)'
           schema:
             type: boolean
         - in: query
@@ -2518,6 +2508,8 @@ paths:
       summary: Sub-user analytics
       description: |
         The same statistics for a single sub-user of the account. The account can read only its own sub-users. The period rules are those of `GET /user/api/proxies/analytics/{kind}`.
+
+        These are the statistics of one sub-user. To get the full chart of the account with all sub-users and their profiles, call `GET /user/api/proxies/analytics/{kind}` with `include_sub_users=true`.
       parameters:
         - in: path
           name: user_id
@@ -2539,25 +2531,32 @@ paths:
         - in: query
           name: start
           required: false
-          description: Inclusive start of the window (ISO 8601, `YYYY-MM-DD HH:MM:SS` or Unix timestamp). Ignored for `connections`.
+          description: 'First day of the period, included. Formats: `YYYY-MM-DD`, `DD-MM-YYYY`, ISO 8601, `YYYY-MM-DD HH:MM:SS` or a Unix timestamp in seconds. By default, the period covers the seven days up to `end`. Ignored for `connections`.'
           schema:
             type: string
         - in: query
           name: end
           required: false
-          description: Exclusive end of the window; defaults to now. Ignored for `connections`.
+          description: 'Last day of the period, included. Accepts the same formats as `start`; a time of exactly `00:00` excludes that day. Defaults to today (UTC). Ignored for `connections`.'
           schema:
             type: string
         - in: query
           name: timezone
           required: false
-          description: IANA timezone for bucket boundaries, UTC by default
+          description: 'Accepted but ignored: days are counted in UTC'
           schema:
             type: string
         - in: query
           name: include_profiles
           required: false
-          description: 'With `true`, the statistics cover the sub-user together with its profiles. By default, traffic of the profiles is not included. With more than 127 profiles, the response is 400 `include_profiles_too_many`.'
+          description: |
+            With `true`, the statistics cover this sub-user together with its profiles. By default, traffic of the profiles is not included. Deleted profiles are counted too, so past traffic does not disappear.
+
+            * `overall`: the number of profiles is not limited.
+            * `connections`: only current profiles are counted.
+            * `domains`: up to 16,383 profiles of this one sub-user are counted; if there are more, the response is 400 `include_profiles_too_many`. By default, a sub-user has no more than 1,000 current profiles. The others are deleted profiles, and only those with traffic in the period count towards the limit.
+
+            This limit applies to one sub-user, not to the account or all sub-users together. For the whole account, use `include_sub_users=true` in `GET /user/api/proxies/analytics/{kind}`: it has no such limit.
           schema:
             type: boolean
             default: false
@@ -2584,6 +2583,12 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: '`not_found`: no such sub-user'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
@@ -2647,6 +2652,7 @@ paths:
                           type: integer
                         data_remain:
                           type: integer
+                          description: 'Remaining bytes; negative on overdraft. The overdraft is deducted from the next top-up'
                       required:
                         - user_id
                         - first_name
@@ -2708,6 +2714,7 @@ paths:
                           type: integer
                         data_remain:
                           type: integer
+                          description: 'Remaining bytes; negative on overdraft. The overdraft is deducted from the next top-up'
                       required:
                         - user_id
                         - first_name
@@ -2804,6 +2811,12 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: '`not_found`: no such sub-user'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '500':
           $ref: '#/components/responses/ServerError'
         '503':
@@ -2873,6 +2886,7 @@ paths:
                           type: integer
                         data_remain:
                           type: integer
+                          description: 'Remaining bytes; negative on overdraft. The overdraft is deducted from the next top-up'
                       required:
                         - user_id
                         - first_name
@@ -2880,7 +2894,7 @@ paths:
                         - data
                         - data_spent
         '400':
-          description: 'Validation error, or the request was rejected (`rejected: true`); nothing was created'
+          description: 'Validation error, or the request was rejected (`rejected: true` or the reason in `code`); nothing was created'
           content:
             application/json:
               schema:
@@ -2953,13 +2967,19 @@ paths:
                   - success
                   - message
         '400':
-          description: 'Validation error, or the operation was rejected (`rejected: true`); the quota did NOT change'
+          description: 'Validation error, or the operation was rejected (`rejected: true` or the reason in `code`); the quota did NOT change. `traffic_conflict`: this Idempotency-Key was already used with a different amount'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: '`not_found`: no such sub-user'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '409':
           description: A request with this Idempotency-Key is in progress or was used with a different payload
           content:
@@ -3026,13 +3046,19 @@ paths:
                   - success
                   - message
         '400':
-          description: 'Validation error, or the operation was rejected (`rejected: true`); the quota did NOT change'
+          description: 'Validation error, or the operation was rejected (`rejected: true` or the reason in `code`); the quota did NOT change. `traffic_conflict`: this Idempotency-Key was already used with a different amount'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: '`not_found`: no such sub-user'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '409':
           description: A request with this Idempotency-Key is in progress or was used with a different payload
           content:
@@ -3085,6 +3111,12 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: '`not_found`: no such sub-user'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
@@ -3506,7 +3538,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotUpdated'
         '409':
-          description: '`message` is the code `revision_conflict`: the format changed since your `GET`; read it again'
+          description: '`code` is `revision_conflict`: the format changed since your `GET`; read it again'
           content:
             application/json:
               schema:
@@ -3521,7 +3553,7 @@ paths:
         - Residential Proxies
       summary: List profiles
       description: |
-        Lists profiles for your Standard (`standart`) or Premium (`premium`) order. To connect, use the profile's username and password, or use the profile port with IP authentication. The list does not include passwords: read one with `GET /user/api/proxies/profiles/{profile_id}/password`. Each profile can have its own traffic limit.
+        Lists profiles for your Standard (`standart`) or Premium (`premium`) order. To connect, use the profile's username and password, or use the profile port with IP authentication. Every profile includes its `proxy_password`; `null` means that the password is not known, and you can set a new one with `POST /user/api/proxies/profiles/{profile_id}/password`. Each profile can have its own traffic limit.
       parameters:
         - $ref: '#/components/parameters/ProxyType'
       responses:

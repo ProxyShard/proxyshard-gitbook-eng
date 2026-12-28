@@ -84,3 +84,19 @@ The profile limit works inside the user's limit. Profile traffic is counted agai
 The user and their profiles share connections and speed. The user's limits cover all of them together.
 
 You can [create or delete up to 100 profiles](https://docs.shardx.com/eng/shardx-api/residential-proxies#post-user-api-proxies-sub-user-user_id-profiles-bulk) in one request. A profile limit is [changed with a separate request](https://docs.shardx.com/eng/shardx-api/residential-proxies#post-user-api-proxies-sub-user-user_id-profiles-profile_id-data-op). To see the user's usage together with their profiles, add `include_profiles=true` to the [analytics request](https://docs.shardx.com/eng/shardx-api/residential-proxies#get-user-api-proxies-sub-user-user_id-analytics-kind).
+
+To see the usage of your whole account in one request, add `include_sub_users=true` to the [account analytics request](https://docs.shardx.com/eng/shardx-api/residential-proxies#get-user-api-proxies-analytics-kind). It covers you, all your users and all their profiles, including deleted ones. You don't need to list the users, and their number is not limited.
+
+The whole account:
+
+```http
+GET /user/api/proxies/analytics/overall?proxy_type=premium&start=2026-12-01&end=2026-12-27&include_sub_users=true
+Authorization: Bearer <API_KEY>
+```
+
+One user with their profiles:
+
+```http
+GET /user/api/proxies/sub-user/{user_id}/analytics/overall?proxy_type=premium&start=2026-12-01&end=2026-12-27&include_profiles=true
+Authorization: Bearer <API_KEY>
+```
