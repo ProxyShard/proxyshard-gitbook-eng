@@ -7,7 +7,7 @@ icon: house-signal
 
 ## Purchasing proxies
 
-Choose the plan that fits your use case: `Standard`, `Residential Premium`, or `Unlimited`. See the [comparison table](../../our-products/residential-proxies/) for the differences between the plans.
+Choose the plan that fits your use case: `Standard`, `Residential Premium`, or `Unlimited`. See the [comparison table](../../our-products/residential-proxies/#plans) for the differences between the plans.
 
 To place an order:
 

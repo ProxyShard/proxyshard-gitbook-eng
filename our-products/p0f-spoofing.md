@@ -9,23 +9,29 @@ icon: fingerprint
 
 A site can use TCP/IP settings to infer which operating system initiated a connection. These settings include TTL, MSS, TCP window size, and TCP options. Together they form a network fingerprint.
 
-When you use a proxy, the proxy server connects to the site. For example, a browser running on Windows may report Windows in its `User-Agent` while the proxy’s network fingerprint matches Linux.
+Suppose you open `example.com` on a Windows 11 computer. Your browser reports Windows in the `User-Agent` header. The proxy server runs Linux and establishes the TCP connection to the site. With `p0f` set to `Unset`, the site sees a Linux network fingerprint.
+
+<figure>
+  <picture>
+    <source srcset="../.gitbook/assets/p0f-default_black.svg" media="(prefers-color-scheme: dark)">
+    <img src="../.gitbook/assets/p0f-default_white.svg" alt="With p0f set to Unset, example.com sees Windows in the User-Agent header and a TCP/IP fingerprint typical of Linux.">
+  </picture>
+</figure>
 
 ## How ShardX solves this
 
-We added the ability to **spoof the p0f fingerprint** directly from the dashboard. You select the required OS, and the proxy server starts sending network packets with the corresponding TCP/IP fingerprint.
+In the ShardX dashboard, you can choose the network fingerprint your proxy uses by selecting an operating system.
 
-Available spoofing options:
+In the second diagram, `p0f` is set to `Windows 11`. The proxy server still runs Linux, but the `User-Agent` header and the TCP/IP fingerprint now both indicate Windows.
 
-| Value          | Description                 |
-| -------------- | --------------------------- |
-| **Unset**      | Default fingerprint (Linux) |
-| **Windows 10** | Windows 10 fingerprint      |
-| **Windows 11** | Windows 11 fingerprint      |
-| **Mac OS**     | macOS fingerprint           |
-| **Linux**      | Linux fingerprint           |
-| **iOS**        | iOS fingerprint             |
-| **Android**    | Android fingerprint         |
+<figure>
+  <picture>
+    <source srcset="../.gitbook/assets/p0f-windows_black.svg" media="(prefers-color-scheme: dark)">
+    <img src="../.gitbook/assets/p0f-windows_white.svg" alt="The Linux proxy uses a Windows 11 fingerprint. At example.com, both the User-Agent header and the TCP/IP fingerprint indicate Windows.">
+  </picture>
+</figure>
+
+The default `p0f` setting is `Unset` (Linux). You can also select `Windows 10`, `Windows 11`, `Mac OS`, `Linux`, `iOS`, or `Android`.
 
 ### ISP and Datacenter proxies
 
@@ -68,11 +74,18 @@ The availability of `Device OS` depends on the location. See [Limitations](restr
 Before changing p0f, close all connections through the proxy. Existing connections will continue to use the previous fingerprint and may prevent the new setting from taking effect. After changing p0f, wait 2-3 minutes before reconnecting.
 {% endhint %}
 
+## How to check your network fingerprint
+
+Open [ShardX p0f Checker](https://shardx.com/p0f-checker) through the proxy you want to test. Compare the two fields.
+
+* `Connection says` shows the operating system identified from the TCP/IP parameters.
+* `Browser says` shows which operating system your browser reports.
+
+If both fields show Windows, the results match. The network fingerprint may not reveal the exact OS version.
+
 ## Verification during sign-up
 
 We tested sign-up with the [Vision Browser](../setup-guides/antidetect-browsers/vision-browser.md) developer. We kept the same browser profile and changed the p0f setting. In one case the service asked us to scan a QR code. In another it requested a phone number.
-
-The service decides how to verify each sign-up and may ask for an extra check even when you register manually. A request to scan a QR code or provide a phone number alone cannot tell you whether the connection is secure.
 
 ## Example setup
 

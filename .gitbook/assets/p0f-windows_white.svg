@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="380" viewBox="0 0 1000 380" role="img" aria-labelledby="title description" font-family="Inter Tight, Inter, Helvetica Neue, Arial, sans-serif" text-anchor="middle" fill="#181922">
+  <title id="title">p0f: Windows 11. OS match at example.com</title>
+  <desc id="description">A Windows browser connects to example.com through a proxy running Linux. The User-Agent indicates Windows. The TCP/IP fingerprint suggests Windows.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5366F3"/>
+      <stop offset="0.5" stop-color="#C4CDFC"/>
+      <stop offset="1" stop-color="#FFFFFF"/>
+    </linearGradient>
+  </defs>
+  <rect width="1000" height="380" fill="url(#background)"/>
+  <text x="500" y="52" font-size="35" font-weight="700" fill="#FFFFFF">p0f: Windows 11</text>
+  <rect x="22" y="80" width="956" height="266" rx="19" fill="#FFFFFF" stroke="#D8DCE9" stroke-width="1.5"/>
+
+  <g id="browser" transform="translate(144 175)">
+    <rect x="-78" y="-56" width="156" height="112" rx="12" fill="#F5F6FB"/>
+    <path d="M-78 -29V-44Q-78 -56 -66 -56H66Q78 -56 78 -44V-29Z" fill="#E5E9F5"/>
+    <g fill="none" stroke="#303752" stroke-width="3">
+      <rect x="-78" y="-56" width="156" height="112" rx="12"/>
+      <path d="M-78 -29H78" stroke-width="2.4"/>
+    </g>
+    <g fill="#717B99">
+      <circle cx="-64" cy="-42" r="3.3"/>
+      <circle cx="-53" cy="-42" r="3.3"/>
+      <circle cx="-42" cy="-42" r="3.3"/>
+    </g>
+    <rect x="-26" y="-47" width="92" height="10" rx="5" fill="#FFFFFF"/>
+    <path fill="#0078D4" d="M-26 -13H-1.5V11.5H-26ZM1.5 -13H26V11.5H1.5ZM-26 14.5H-1.5V39H-26ZM1.5 14.5H26V39H1.5Z"/>
+    <text y="100" font-size="26" font-weight="650">Browser</text>
+    <text y="131" font-size="24" fill="#4F566C">Windows</text>
+  </g>
+
+  <g id="connections" fill="none" stroke="#747C9C" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M244 175H333M322 165L333 175 322 185"/>
+    <path d="M501 175H590M579 165L590 175 579 185"/>
+  </g>
+
+  <g id="proxy" transform="translate(417 175)">
+    <g transform="translate(0 -40)">
+      <rect x="-62" y="-16" width="124" height="32" rx="7" stroke-width="3" stroke="#303752" fill="#F5F6FB"/>
+      <circle cx="-46" r="4.3" fill="#0078D4"/>
+      <circle cx="-32" r="3.2" fill="#717B99"/>
+      <path d="M5 0H44" stroke="#717B99" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(0 0)">
+      <rect x="-62" y="-16" width="124" height="32" rx="7" stroke-width="3" stroke="#303752" fill="#F5F6FB"/>
+      <circle cx="-46" r="4.3" fill="#0078D4"/>
+      <circle cx="-32" r="3.2" fill="#717B99"/>
+      <path d="M5 0H44" stroke="#717B99" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(0 40)">
+      <rect x="-62" y="-16" width="124" height="32" rx="7" stroke-width="3" stroke="#303752" fill="#F5F6FB"/>
+      <circle cx="-46" r="4.3" fill="#0078D4"/>
+      <circle cx="-32" r="3.2" fill="#717B99"/>
+      <path d="M5 0H44" stroke="#717B99" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <text y="100" font-size="26" font-weight="650">Proxy server</text>
+    <text y="131" font-size="24" fill="#4F566C">Linux</text>
+  </g>
+
+  <g id="website" transform="translate(612 98)">
+    <rect width="346" height="230" rx="14" fill="#F5F6FB" stroke="#D8DCE9" stroke-width="1.5"/>
+    <g transform="translate(83 34)" fill="none" stroke="#181922" stroke-width="2.2">
+      <circle r="16"/><ellipse rx="7" ry="16"/><path d="M-16 0H16"/>
+    </g>
+    <text x="114" y="42" font-size="26" text-anchor="start" font-weight="650">example.com</text>
+    <path d="M20 64H326" stroke="#D8DCE9" stroke-width="1.5"/>
+    <g text-anchor="start" font-size="22" fill="#4F566C">
+      <text x="24" y="101">User-Agent</text>
+      <text x="24" y="140">TCP/IP</text>
+    </g>
+    <g text-anchor="end" font-size="23" font-weight="650">
+      <text x="322" y="101">Windows</text>
+      <text x="322" y="140" fill="#097D48">Windows</text>
+    </g>
+    <rect x="17" y="161" width="312" height="53" rx="10" fill="#EDFBF4" stroke="#097D48" stroke-width="1.7"/>
+    <g transform="translate(106 187.5)" fill="none" stroke="#097D48" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle r="13"/>
+      <path d="M-6 0L-1.5 4.5 6.5 -4.5"/>
+    </g>
+    <text x="194" y="196" font-size="24" font-weight="700" fill="#097D48">OS match</text>
+  </g>
+  <path d="M22 365H978" stroke="#D8DCE9" stroke-width="1.2"/>
+</svg>

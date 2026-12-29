@@ -6,7 +6,7 @@
 
 ## Our products
 
-* [🏠 Residential proxies](our-products/residential-proxies/README.md)
+* [Residential proxies](our-products/residential-proxies/README.md)
   * [Standard Residential](our-products/residential-proxies/standard-residential.md)
   * [Unlimited Residential](our-products/residential-proxies/unlimited-residential-proxy.md)
   * [Premium Residential](our-products/residential-proxies/premium-residential.md)
@@ -43,7 +43,7 @@
 * [Network fingerprint spoofing (p0f)](our-products/p0f-spoofing.md)
 * [Latency masking](our-products/latency-masking.md)
 * [Unbound UDP](our-products/unbound-udp.md)
-* [🌐 About the UDP protocol](our-products/about-udp/README.md)
+* [About the UDP protocol](our-products/about-udp/README.md)
   * [How a WebRTC leak works](our-products/about-udp/how-webrtc-leak-works.md)
   * [Where to check for WebRTC leaks](our-products/about-udp/webrtc-leak-check-tools.md)
   * [What happens when you block WebRTC](our-products/about-udp/why-blocking-webrtc-doesnt-help.md)

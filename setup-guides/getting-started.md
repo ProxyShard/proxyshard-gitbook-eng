@@ -5,28 +5,32 @@ icon: clipboard-list
 
 # Setup guide
 
-Before configuring an application, open the required [order](https://dashboard.shardx.com/products) and copy its connection details.
+Before you set up the proxy in your app, copy the connection string from your order.
 
 {% hint style="info" %}
-The examples below use `SOCKS5`. Datacenter and ISP proxies use the same port for HTTP and SOCKS5. The HTTP / SOCKS5 switch in the order only changes the displayed proxy string and remains for compatibility with older setups. Select the required protocol in your application and use the port shown in the order.
+Datacenter and ISP proxies use the same port for HTTP and SOCKS5. The HTTP / SOCKS5 switch in the order only changes the displayed proxy string and remains for compatibility with older setups. Select the required protocol in your application and use the port shown in the order.
 {% endhint %}
 
 ## Residential proxies
 
-1. In `Proxy settings`, select a country and configure `Session`, `Relay`, and `Protocol`.
-2. Click `Generate proxy`.
-3. Copy the generated connection string from `Proxy List`.
+[Open your order](https://dashboard.shardx.com/en/residential-premium) and go to the `Configuration` tab.
+
+1. Under `Country`, select a country or leave `Random` selected if any country will do.
+2. Under `Connection`, click `Generate proxy`.
+3. Copy the entire line from `Proxy List` and paste it into your app’s proxy settings.
+
+Reloading the page clears `Proxy List`. To keep all the strings, click `Copy all` or save them to a file with `Export All`.
 
 <figure>
   <picture>
-    <source srcset="../.gitbook/assets/residential-proxy-setup_black.png" media="(prefers-color-scheme: dark)">
-    <img src="../.gitbook/assets/residential-proxy-setup_white.png" alt="Generating a residential proxy">
+    <source srcset="../.gitbook/assets/residential-quick-start_black.png" media="(prefers-color-scheme: dark)">
+    <img src="../.gitbook/assets/residential-quick-start_white.png" alt="Country selection, Generate proxy button, and the connection string in Proxy List.">
   </picture>
 </figure>
 
 ## Datacenter and ISP proxies
 
-Open the order and copy the connection string from `Proxy List`.
+Open [your order](https://dashboard.shardx.com/products) and copy the connection string from `Proxy List`.
 
 <figure>
   <picture>
@@ -66,12 +70,12 @@ For datacenter and ISP proxies, switch the format in `Proxy List`.
   </picture>
 </figure>
 
-For residential proxies, select the protocol in the `Protocol` field before generating the connection string.
+For residential proxies, open `Protocol` under `Connection` and select the protocol your app uses (`HTTP` or `SOCKS5`). Then click `Generate proxy`.
 
 <figure>
   <picture>
-    <source srcset="../.gitbook/assets/proxy-protocol-select_black.png" media="(prefers-color-scheme: dark)">
-    <img src="../.gitbook/assets/proxy-protocol-select_white.png" alt="Selecting a residential proxy protocol">
+    <source srcset="../.gitbook/assets/residential-protocol_black.png" media="(prefers-color-scheme: dark)">
+    <img src="../.gitbook/assets/residential-protocol_white.png" alt="Protocol field in the Connection section with HTTP selected.">
   </picture>
 </figure>
 

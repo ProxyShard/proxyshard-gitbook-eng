@@ -1,6 +1,5 @@
 ---
 description: "When to use UDP, how to connect through SOCKS5 and how to check the IP address WebRTC uses."
-icon: shield-exclamation
 ---
 
 # About the UDP protocol
