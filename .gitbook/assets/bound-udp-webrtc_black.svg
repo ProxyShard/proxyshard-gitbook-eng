@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="440" viewBox="0 0 1000 440" role="img" aria-labelledby="title description" font-family="Inter Tight, Inter, Helvetica Neue, Arial, sans-serif">
+  <title id="title">WebRTC over Bound UDP</title>
+  <desc id="description">One HTTP tunnel connects the browser to the proxy. The STUN server and the peer see the same source address and port, 203.0.113.8:51025.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#343FBB"/>
+      <stop offset="0.5" stop-color="#2F3172"/>
+      <stop offset="1" stop-color="#111119"/>
+    </linearGradient>
+  </defs>
+  <rect width="1000" height="440" fill="url(#background)"/>
+  <text x="500" y="52" font-size="34" fill="#FFFFFF" font-weight="700" text-anchor="middle">WebRTC over Bound UDP</text>
+  <rect x="22" y="80" width="956" height="326" rx="19" fill="#181922" stroke="#393C50" stroke-width="1.5"/>
+  <g transform="translate(146 218)"><rect x="-66" y="-46" width="132" height="94" rx="12" fill="#22232F" stroke="#E1E4FF" stroke-width="3"/><path d="M-65 -23H65" stroke="#E1E4FF" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="-53" cy="-34" r="3" fill="#A3AED4" stroke="none" stroke-width="2.8"/><circle cx="-43" cy="-34" r="3" fill="#A3AED4" stroke="none" stroke-width="2.8"/><circle cx="-33" cy="-34" r="3" fill="#A3AED4" stroke="none" stroke-width="2.8"/><rect x="-19" y="-38" width="75" height="8" rx="4" fill="#34374B" stroke="none" stroke-width="1.5"/><rect x="-26" y="-3" width="36" height="29" rx="6" fill="#2A2C50" stroke="#8591FF" stroke-width="3.2"/><path d="M10 6L27 -2V25L10 17Z" stroke="#8591FF" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="0" y="90" font-size="26" fill="#F5F6FF" font-weight="650" text-anchor="middle">Browser</text><text x="0" y="121" font-size="22" fill="#C0C5E5" font-weight="500" text-anchor="middle">WebRTC</text></g>
+  <g transform="translate(504 219)"><g transform="translate(0 -34)"><rect x="-55" y="-13" width="110" height="26" rx="6" fill="#22232F" stroke="#E1E4FF" stroke-width="2.8"/><circle cx="-41" cy="0" r="3.6" fill="#8591FF" stroke="none" stroke-width="2.8"/><circle cx="-30" cy="0" r="2.5" fill="#A3AED4" stroke="none" stroke-width="2.8"/><path d="M7 0H39" stroke="#A3AED4" stroke-width="3.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="translate(0 0)"><rect x="-55" y="-13" width="110" height="26" rx="6" fill="#22232F" stroke="#E1E4FF" stroke-width="2.8"/><circle cx="-41" cy="0" r="3.6" fill="#8591FF" stroke="none" stroke-width="2.8"/><circle cx="-30" cy="0" r="2.5" fill="#A3AED4" stroke="none" stroke-width="2.8"/><path d="M7 0H39" stroke="#A3AED4" stroke-width="3.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="translate(0 34)"><rect x="-55" y="-13" width="110" height="26" rx="6" fill="#22232F" stroke="#E1E4FF" stroke-width="2.8"/><circle cx="-41" cy="0" r="3.6" fill="#8591FF" stroke="none" stroke-width="2.8"/><circle cx="-30" cy="0" r="2.5" fill="#A3AED4" stroke="none" stroke-width="2.8"/><path d="M7 0H39" stroke="#A3AED4" stroke-width="3.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g><text x="0" y="89" font-size="26" fill="#F5F6FF" font-weight="650" text-anchor="middle">ShardX proxy</text><rect x="-125" y="105" width="250" height="42" rx="9" fill="#2A2C50" stroke="none" stroke-width="1.5"/><text x="0" y="133" font-size="22" fill="#A9B2FF" font-weight="650" text-anchor="middle">203.0.113.8:51025</text></g>
+  <text x="330" y="177" font-size="24" fill="#A9B2FF" font-weight="650" text-anchor="middle">HTTP/1.1</text>
+  <rect x="232" y="196" width="196" height="45" rx="22" fill="#2A2C50" stroke="#8591FF" stroke-width="2"/>
+  <path d="M248 219H412" stroke="#8591FF" stroke-width="2.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M401 211L411 219 401 227" stroke="#8591FF" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M258 211L248 219 258 227" stroke="#8591FF" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="285" y="210" width="22" height="18" rx="5" fill="#8591FF" stroke="#2A2C50" stroke-width="2"/>
+  <rect x="319" y="210" width="22" height="18" rx="5" fill="#8591FF" stroke="#2A2C50" stroke-width="2"/>
+  <rect x="353" y="210" width="22" height="18" rx="5" fill="#8591FF" stroke="#2A2C50" stroke-width="2"/>
+  <text x="330" y="275" font-size="22" fill="#C0C5E5" font-weight="500" text-anchor="middle">1 tunnel</text>
+  <path d="M582 219H630Q646 219 646 203V186Q646 162 666 162H733M630 219Q646 219 646 235V292Q646 309 665 309H733" stroke="#8E97CF" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M592 211L582 219 592 227" stroke="#8E97CF" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M723 154L733 162 723 170" stroke="#8E97CF" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M723 301L733 309 723 317" stroke="#8E97CF" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="691" y="144" font-size="21" fill="#C0C5E5" font-weight="650" text-anchor="middle">UDP</text>
+  <text x="691" y="291" font-size="21" fill="#C0C5E5" font-weight="650" text-anchor="middle">UDP</text>
+  <g transform="translate(845 158)"><circle cx="0" cy="0" r="30" fill="none" stroke="#E1E4FF" stroke-width="3"/><ellipse rx="14" ry="30" fill="none" stroke="#E1E4FF" stroke-width="2.6"/><path d="M-30 0H30M-26 -14H26M-26 14H26" stroke="#E1E4FF" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="0" y="66" font-size="24" fill="#F5F6FF" font-weight="650" text-anchor="middle">STUN server</text></g>
+  <g transform="translate(845 303)"><rect x="-45" y="-28" width="90" height="58" rx="8" fill="#22232F" stroke="#E1E4FF" stroke-width="3"/><path d="M-52 37H52" stroke="#E1E4FF" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#8591FF" stroke-width="3.1"/><path d="M-16 17C-16 1 16 1 16 17" stroke="#8591FF" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="0" y="69" font-size="24" fill="#F5F6FF" font-weight="650" text-anchor="middle">Peer</text></g>
+  <path d="M22 425H978" stroke="#393C50" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

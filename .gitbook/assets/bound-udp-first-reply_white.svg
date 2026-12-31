@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="634" viewBox="0 0 1000 634" role="img" aria-labelledby="title description" font-family="Inter Tight, Inter, Helvetica Neue, Arial, sans-serif">
+  <title id="title">Time to first reply (ms)</title>
+  <desc id="description">Median response times for a new hostname. Cold at 50 ms RTT: 270 ms with SOCKS5 UDP, 220 ms with base Bound UDP, 170 ms with ShardX extensions. At 230 ms RTT: 1170, 940 and 710 ms. With an open tunnel: 70, 120 and 70 ms at 50 ms, or 250, 480 and 250 ms at 230 ms.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5366F3"/>
+      <stop offset="0.5" stop-color="#C4CDFC"/>
+      <stop offset="1" stop-color="#FFFFFF"/>
+    </linearGradient>
+  </defs>
+  <rect width="1000" height="634" fill="url(#background)"/>
+  <text x="500" y="52" font-size="34" fill="#FFFFFF" font-weight="700" text-anchor="middle">Time to first reply (ms)</text>
+  <rect x="22" y="80" width="956" height="520" rx="19" fill="#FFFFFF" stroke="#D8DCE9" stroke-width="1.5"/>
+  <text x="51" y="128" font-size="23" fill="#4F566C" font-weight="600" text-anchor="start">Protocol</text>
+  <text x="565" y="128" font-size="23" fill="#4F566C" font-weight="600" text-anchor="middle">New connection</text>
+  <text x="892" y="128" font-size="23" fill="#4F566C" font-weight="600" text-anchor="middle">Reused</text>
+  <path d="M46 148H954" stroke="#D8DCE9" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M830 104V571" stroke="#D8DCE9" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="44" y="165" width="178" height="38" rx="9" fill="#F5F6FB" stroke="none" stroke-width="1.5"/>
+  <text x="133" y="192" font-size="22" fill="#181922" font-weight="700" text-anchor="middle">RTT 50 ms</text>
+  <text x="51" y="246" font-size="23" fill="#181922" font-weight="550" text-anchor="start">SOCKS5 UDP</text>
+  <rect x="308" y="228" width="101.92" height="20" rx="5" fill="#7884A3" stroke="none" stroke-width="1.5"/>
+  <text x="423.92" y="246" font-size="23" fill="#181922" font-weight="680" text-anchor="start">270</text>
+  <text x="892" y="246" font-size="23" fill="#181922" font-weight="650" text-anchor="middle">70</text>
+  <text x="51" y="299" font-size="23" fill="#181922" font-weight="550" text-anchor="start">Base Bound UDP</text>
+  <rect x="308" y="281" width="83.05" height="20" rx="5" fill="#138572" stroke="none" stroke-width="1.5"/>
+  <text x="405.05" y="299" font-size="23" fill="#181922" font-weight="680" text-anchor="start">220</text>
+  <text x="892" y="299" font-size="23" fill="#181922" font-weight="650" text-anchor="middle">120</text>
+  <text x="51" y="352" font-size="23" fill="#414ECB" font-weight="700" text-anchor="start">Bound UDP + ShardX</text>
+  <rect x="308" y="334" width="64.17" height="20" rx="5" fill="#535EFD" stroke="none" stroke-width="1.5"/>
+  <text x="386.17" y="352" font-size="23" fill="#414ECB" font-weight="680" text-anchor="start">170</text>
+  <text x="892" y="352" font-size="23" fill="#414ECB" font-weight="650" text-anchor="middle">70</text>
+  <path d="M46 369H954" stroke="#D8DCE9" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="44" y="381" width="178" height="38" rx="9" fill="#F5F6FB" stroke="none" stroke-width="1.5"/>
+  <text x="133" y="408" font-size="22" fill="#181922" font-weight="700" text-anchor="middle">RTT 230 ms</text>
+  <text x="51" y="462" font-size="23" fill="#181922" font-weight="550" text-anchor="start">SOCKS5 UDP</text>
+  <rect x="308" y="444" width="441.68" height="20" rx="5" fill="#7884A3" stroke="none" stroke-width="1.5"/>
+  <text x="763.6800000000001" y="462" font-size="23" fill="#181922" font-weight="680" text-anchor="start">1170</text>
+  <text x="892" y="462" font-size="23" fill="#181922" font-weight="650" text-anchor="middle">250</text>
+  <text x="51" y="515" font-size="23" fill="#181922" font-weight="550" text-anchor="start">Base Bound UDP</text>
+  <rect x="308" y="497" width="354.85" height="20" rx="5" fill="#138572" stroke="none" stroke-width="1.5"/>
+  <text x="676.85" y="515" font-size="23" fill="#181922" font-weight="680" text-anchor="start">940</text>
+  <text x="892" y="515" font-size="23" fill="#181922" font-weight="650" text-anchor="middle">480</text>
+  <text x="51" y="568" font-size="23" fill="#414ECB" font-weight="700" text-anchor="start">Bound UDP + ShardX</text>
+  <rect x="308" y="550" width="268.02" height="20" rx="5" fill="#535EFD" stroke="none" stroke-width="1.5"/>
+  <text x="590.02" y="568" font-size="23" fill="#414ECB" font-weight="680" text-anchor="start">710</text>
+  <text x="892" y="568" font-size="23" fill="#414ECB" font-weight="650" text-anchor="middle">250</text>
+  <path d="M22 619H978" stroke="#D8DCE9" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

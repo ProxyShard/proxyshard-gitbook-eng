@@ -42,7 +42,7 @@
 
 * [Network fingerprint spoofing (p0f)](our-products/p0f-spoofing.md)
 * [Latency masking](our-products/latency-masking.md)
-* [Unbound UDP](our-products/unbound-udp.md)
+* [Bound UDP](our-products/bound-udp.md)
 * [About the UDP protocol](our-products/about-udp/README.md)
   * [How a WebRTC leak works](our-products/about-udp/how-webrtc-leak-works.md)
   * [Where to check for WebRTC leaks](our-products/about-udp/webrtc-leak-check-tools.md)

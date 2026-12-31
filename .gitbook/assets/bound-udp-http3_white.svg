@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="343" viewBox="0 0 1000 343" role="img" aria-labelledby="title description" font-family="Inter Tight, Inter, Helvetica Neue, Arial, sans-serif">
+  <title id="title">HTTP/3 via Bound UDP</title>
+  <desc id="description">The browser sends QUIC packets through a Bound UDP tunnel over TCP to the ShardX proxy. The proxy uses UDP to reach the website.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5366F3"/>
+      <stop offset="0.5" stop-color="#C4CDFC"/>
+      <stop offset="1" stop-color="#FFFFFF"/>
+    </linearGradient>
+  </defs>
+  <rect width="1000" height="343" fill="url(#background)"/>
+  <text x="500" y="52" font-size="34" fill="#FFFFFF" font-weight="700" text-anchor="middle">HTTP/3 via Bound UDP</text>
+  <rect x="22" y="80" width="956" height="229" rx="19" fill="#FFFFFF" stroke="#D8DCE9" stroke-width="1.5"/>
+  <g transform="translate(143 160)"><rect x="-66" y="-46" width="132" height="94" rx="12" fill="#F5F6FB" stroke="#303752" stroke-width="3"/><path d="M-65 -23H65" stroke="#303752" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="-53" cy="-34" r="3" fill="#717B99" stroke="none" stroke-width="2.8"/><circle cx="-43" cy="-34" r="3" fill="#717B99" stroke="none" stroke-width="2.8"/><circle cx="-33" cy="-34" r="3" fill="#717B99" stroke="none" stroke-width="2.8"/><rect x="-19" y="-38" width="75" height="8" rx="4" fill="#E5E9F5" stroke="none" stroke-width="1.5"/><text x="0" y="23" font-size="33" fill="#414ECB" font-weight="700" text-anchor="middle">h3</text></g>
+  <g transform="translate(500 160)"><g transform="translate(0 -34)"><rect x="-55" y="-13" width="110" height="26" rx="6" fill="#F5F6FB" stroke="#303752" stroke-width="2.8"/><circle cx="-41" cy="0" r="3.6" fill="#535EFD" stroke="none" stroke-width="2.8"/><circle cx="-30" cy="0" r="2.5" fill="#717B99" stroke="none" stroke-width="2.8"/><path d="M7 0H39" stroke="#717B99" stroke-width="3.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="translate(0 0)"><rect x="-55" y="-13" width="110" height="26" rx="6" fill="#F5F6FB" stroke="#303752" stroke-width="2.8"/><circle cx="-41" cy="0" r="3.6" fill="#535EFD" stroke="none" stroke-width="2.8"/><circle cx="-30" cy="0" r="2.5" fill="#717B99" stroke="none" stroke-width="2.8"/><path d="M7 0H39" stroke="#717B99" stroke-width="3.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="translate(0 34)"><rect x="-55" y="-13" width="110" height="26" rx="6" fill="#F5F6FB" stroke="#303752" stroke-width="2.8"/><circle cx="-41" cy="0" r="3.6" fill="#535EFD" stroke="none" stroke-width="2.8"/><circle cx="-30" cy="0" r="2.5" fill="#717B99" stroke="none" stroke-width="2.8"/><path d="M7 0H39" stroke="#717B99" stroke-width="3.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+  <g transform="translate(858 160) scale(1.46)"><circle cx="0" cy="0" r="30" fill="none" stroke="#303752" stroke-width="3"/><ellipse rx="14" ry="30" fill="none" stroke="#303752" stroke-width="2.6"/><path d="M-30 0H30M-26 -14H26M-26 14H26" stroke="#303752" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="143" y="248" font-size="26" fill="#181922" font-weight="650" text-anchor="middle">Browser</text>
+  <text x="143" y="281" font-size="22" fill="#4F566C" font-weight="500" text-anchor="middle">HTTP/3</text>
+  <text x="500" y="248" font-size="26" fill="#181922" font-weight="650" text-anchor="middle">ShardX proxy</text>
+  <text x="500" y="281" font-size="22" fill="#4F566C" font-weight="500" text-anchor="middle">HTTP / HTTPS</text>
+  <text x="858" y="248" font-size="26" fill="#181922" font-weight="650" text-anchor="middle">Website</text>
+  <text x="858" y="281" font-size="22" fill="#4F566C" font-weight="500" text-anchor="middle">example.com</text>
+  <text x="326" y="128" font-size="22" fill="#414ECB" font-weight="650" text-anchor="middle">Bound UDP</text>
+  <rect x="230" y="140" width="192" height="42" rx="21" fill="#EEF0FF" stroke="#535EFD" stroke-width="2"/>
+  <path d="M245 161h162m-9 -8 9 8-9 8M245 161l9 -8m-9 8 9 8" stroke="#535EFD" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="285" y="152" width="22" height="18" rx="5" fill="#535EFD" stroke="#EEF0FF" stroke-width="2"/>
+  <rect x="315" y="152" width="22" height="18" rx="5" fill="#535EFD" stroke="#EEF0FF" stroke-width="2"/>
+  <rect x="345" y="152" width="22" height="18" rx="5" fill="#535EFD" stroke="#EEF0FF" stroke-width="2"/>
+  <text x="326" y="211" font-size="22" fill="#4F566C" font-weight="650" text-anchor="middle">TCP</text>
+  <text x="682" y="128" font-size="22" fill="#138572" font-weight="650" text-anchor="middle">QUIC</text>
+  <path d="M580 161h204m-9 -8 9 8-9 8M580 161l9 -8m-9 8 9 8" stroke="#138572" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="639" y="152" width="22" height="18" rx="5" fill="#138572" stroke="#FFFFFF" stroke-width="2"/>
+  <rect x="671" y="152" width="22" height="18" rx="5" fill="#138572" stroke="#FFFFFF" stroke-width="2"/>
+  <rect x="703" y="152" width="22" height="18" rx="5" fill="#138572" stroke="#FFFFFF" stroke-width="2"/>
+  <text x="682" y="211" font-size="22" fill="#4F566C" font-weight="650" text-anchor="middle">UDP</text>
+  <path d="M22 328H978" stroke="#D8DCE9" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

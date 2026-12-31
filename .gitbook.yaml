@@ -180,3 +180,6 @@ redirects:
   api-and-integrations/residential/resellers: shardx-api/residential-proxies#get-user-api-proxies-login-format
   api-and-integrations/residential/errors: our-products/residential-proxies/profiles
   questions-and-answers/faq/wrong-proxy-location: questions-and-answers/faq
+  technologies-and-capabilities/unbound-udp: technologies-and-capabilities/bound-udp
+  our-products/unbound-udp: technologies-and-capabilities/bound-udp
+  our-products/bound-udp: technologies-and-capabilities/bound-udp
